@@ -32,11 +32,12 @@
     Sau: "Mitspieler über die angesagte Farbsau; beide Gewinner erhalten den Spielwert.",
     Bagga: "Genau einen Stich machen. Mit Tout nach der ersten Karte auflegen.",
     Spitz: "Bettel, der sofort aufgelegt wird.",
-    Bettel: "Keinen Stich machen. Tout zählt den 1,5-fachen Grundbetrag.",
+    Bettel: "Keinen Stich machen. Für Tout gilt der separat eingestellte Bettel-Tout-Betrag.",
+    "Bettel-Tout": "Eigener Betrag für Bettel mit Tout, ohne Schneider-/Durch-Zuschlag. Ansagen und Leger multiplizieren anschließend.",
     Ramsch:
       "Der Verlierer zahlt an alle anderen. Bei 120 Augen zahlen die anderen an den Alleingewinner.",
     Kreuzspiel: "Platz 1 + 3 gegen 2 + 4. Alternative zum Ramsch.",
-    Tout: "Alternativ zu Light. Verdoppelt; bei Bettel ×1,5. Keine Schneider-/Durch-Zuschläge.",
+    Tout: "Alternativ zu Light. Verdoppelt; bei Bettel gilt der separate Bettel-Tout-Betrag. Keine Schneider-/Durch-Zuschläge.",
     Light:
       "Nur King, Wenz, Geier und Solo. Ein Stich muss herausgehen. ×2, keine Spitzen oder Ergebniszuschläge.",
     Jungfrau:
@@ -168,7 +169,9 @@
     settings.setAttribute("aria-label", "Euro-Spieleinstellungen");
     shadow.append(settings);
     function current() {
-      return model?.current;
+      const st = model?.current;
+      if (st) st.config = rules.normalizeConfig(st.config);
+      return st;
     }
     function person(id) {
       return (
@@ -442,6 +445,13 @@
         decorate();
         return;
       }
+      if (!st.config[input.game]?.enabled) {
+        input = { ...defaultInput(), game: GAMES.find(game => st.config[game].enabled) };
+      }
+      if (!st.config.Tout.enabled || (input.game === "Bettel" && !st.config["Bettel-Tout"].enabled)) input.tout = false;
+      if (!st.config.Light.enabled) input.light = false;
+      if (!st.config.Schneider.enabled || (input.result === "durch" && !st.config.Durch.enabled)) input.result = "normal";
+      if (!st.config.Legen.enabled) input.laid = 0;
       const score = node("div", "score"),
         top = node("div", "score-top");
       top.append(
@@ -498,7 +508,7 @@
             "readonly",
             ended
               ? "Dieser Kartabend ist beendet."
-              : "Nur Kolsbernd und Yannik können Ergebnisse eintragen und abrechnen.",
+              : "Nur freigeschaltete Mitglieder dieses Raums können Ergebnisse eintragen und abrechnen.",
           ),
         );
       if (!st.closed && canWrite && !ended) {
@@ -536,12 +546,11 @@
         });
         panel.append(field("Wer spielt?", people));
         const games = node("div", "choices games");
-        for (const game of GAMES)
+        for (const game of GAMES.filter((game) => st.config[game].enabled))
           games.append(
             button(game, () => selectGame(game), {
               icon: ICONS[game],
               selected: input.game === game,
-              disabled: !st.config[game].enabled,
             }),
           );
         panel.append(field("Spiel", games));
@@ -584,8 +593,8 @@
               choices(
                 [
                   ["normal", "Schneider frei"],
-                  ["schneider", "Schneider"],
-                  ["durch", "Durch"],
+                  ...(st.config.Schneider.enabled ? [["schneider", "Schneider"]] : []),
+                  ...(st.config.Schneider.enabled && st.config.Durch.enabled ? [["durch", "Durch"]] : []),
                 ],
                 "result",
               ),
@@ -593,6 +602,7 @@
           );
         const tout =
             st.config.Tout.enabled &&
+            (input.game !== "Bettel" || st.config["Bettel-Tout"].enabled) &&
             ["King", "Wenz", "Geier", "Solo", "Bagga", "Bettel"].includes(
               input.game,
             ),
@@ -780,7 +790,7 @@
     function openSettings() {
       const st = current();
       if (!canWrite || ended || !st || (st.rounds.length && !st.closed)) return;
-      settingsDraft = structuredClone(model.draft.config);
+      settingsDraft = structuredClone(rules.normalizeConfig(model.draft.config));
       settingsRevision = revision;
       settingsSeries = st.id;
       settingsPlayers = [...model.draft.players];
@@ -837,7 +847,7 @@
       t.append(h);
       const body = node("tbody");
       for (const game of [
-        ...GAMES,
+        ...GAMES.flatMap(game => game === "Bettel" ? [game, "Bettel-Tout"] : [game]),
         "Tout",
         "Light",
         "Jungfrau",
@@ -870,9 +880,9 @@
         const label = node("th");
         label.scope = "row";
         const title = node("span", "settings-name");
-        if (ICONS[game]) {
+        if (ICONS[game] || game === "Bettel-Tout") {
           const im = node("img");
-          im.src = ICONS[game];
+          im.src = ICONS[game] || ICONS.Bettel;
           im.alt = "";
           title.append(im);
         }
@@ -880,19 +890,21 @@
         label.append(title);
         if (game === "Jungfrau")
           label.append(node("small", "settings-note", "Nur bei Ramsch"));
+        if (game === "Bettel-Tout")
+          label.append(node("small", "settings-note", "Nur bei Bettel mit aktiviertem Tout"));
         const price = node("td");
         if (cfg.cents !== null) {
           const input = node("input");
           input.type = "text";
           input.inputMode = "decimal";
-          input.value = (cfg.cents / 100).toFixed(2).replace(".", ",");
+          input.value = new Intl.NumberFormat("de-DE", {minimumFractionDigits:2, maximumFractionDigits:4, useGrouping:false}).format(cfg.cents / 100);
           input.setAttribute("aria-label", game + " Betrag in Euro");
           input.dataset.price = game;
           price.append(input);
         } else
           price.textContent =
             game === "Tout"
-              ? "×2 / Bettel ×1,5"
+              ? "×2 / Bettel separat"
               : game === "Legen"
                 ? "×2 je Leger"
                 : "×2";
@@ -924,7 +936,7 @@
             throw Error("Genau vier Spieler auswählen.");
           for (const field of form.querySelectorAll("[data-price]"))
             settingsDraft[field.dataset.price].cents = rules.parseCents(
-              field.value,
+              field.value, field.dataset.price === "Bettel-Tout",
             );
           await mutate("configure", {
             config: settingsDraft,
@@ -1199,7 +1211,7 @@
       await load(true);
       if (!canWrite && !model?.active)
         throw Error(
-          "Dieser Modus ist für Kolsbernd und Yannik freigeschaltet.",
+          "Für dieses Konto ist Schafkopf (€) nicht freigeschaltet.",
         );
       if (!model?.active) await mutate("activate");
       c.showPlay();

@@ -1,0 +1,20 @@
+// Focused v56 regression: separate Bettel-Tout tariff and old room compatibility.
+const assert = require('node:assert/strict');
+const rules = require('../schafkopf-euro.js');
+const base = {game:'Bettel',seat:0,spikes:[],result:'durch',tout:true,light:false,won:true,announcement:1,laid:0,knockers:0,jungfrauen:[]};
+const cfg = rules.defaults();
+assert.equal(rules.calculate(cfg,base).quarters,90);
+cfg['Bettel-Tout'].cents=rules.parseCents('0,35',true);
+assert.equal(rules.calculate(cfg,base).quarters,140);
+assert.equal(rules.calculate(cfg,{...base,announcement:4,laid:2}).quarters,2240);
+cfg.Bettel.cents=30;
+assert.equal(rules.calculate(cfg,base).quarters,140,'Bettel base must not change explicit Tout tariff');
+assert.equal(rules.calculate(cfg,{...base,tout:false}).quarters,120);
+const old=structuredClone(cfg);delete old['Bettel-Tout'];
+assert.equal(rules.calculate(old,base).quarters,180,'Old config keeps its historical 1.5x tariff');
+assert.equal(rules.parseCents('0,225',true),22.5);
+assert.equal(rules.parseCents('0,0025',true),0.25);
+assert.throws(()=>rules.parseCents('0,0001',true));
+cfg['Bettel-Tout'].enabled=false;assert.throws(()=>rules.calculate(cfg,base));
+cfg.Bettel.enabled=false;assert.throws(()=>rules.calculate(cfg,{...base,tout:false}));
+console.log('PASS: 11 focused Euro tariff and compatibility checks');

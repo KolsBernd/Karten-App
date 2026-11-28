@@ -4,7 +4,7 @@ begin;
 create table if not exists public.hh_euro_writers(user_id uuid primary key references auth.users(id) on delete cascade);
 alter table public.hh_euro_writers enable row level security;
 revoke all on public.hh_euro_writers from public,anon,authenticated;
-insert into public.hh_euro_writers(user_id) select user_id from public.hh_profiles where lower(username) in('kolsbernd','yannik') on conflict do nothing;
+insert into public.hh_euro_writers(user_id) select user_id from public.hh_profiles on conflict do nothing;
 create table if not exists public.hh_euro_rooms(
  room_id uuid primary key references public.hh_rooms(id) on delete cascade,
  revision bigint not null default 0 check(revision>=0),
@@ -20,16 +20,17 @@ create or replace function public.hh_euro_can_write() returns boolean language s
 $$;
 create or replace function public.hh_euro_defaults() returns jsonb language sql immutable set search_path='' as $$
  select jsonb_object_agg(k,jsonb_build_object('enabled',k<>'Ramsch','cents',c)) from(values
- ('King',20),('Wenz',20),('Geier',20),('Solo',20),('Sau',5),('Bagga',30),('Spitz',40),('Ramsch',10),('Kreuzspiel',5),('Bettel',15),('Schneider',5),('Durch',5),('Tout',null::int),('Light',null::int),('Jungfrau',null::int),('Legen',null::int)) x(k,c)
+ ('King',20),('Wenz',20),('Geier',20),('Solo',20),('Sau',5),('Bagga',30),('Spitz',40),('Ramsch',10),('Kreuzspiel',5),('Bettel',15),('Bettel-Tout',22.5),('Schneider',5),('Durch',5),('Tout',null::int),('Light',null::int),('Jungfrau',null::int),('Legen',null::int)) x(k,c)
 $$;
 create or replace function public.hh_euro_config(cfg jsonb) returns jsonb language plpgsql immutable set search_path='' as $$
 declare k text;v jsonb;out jsonb:='{}';c numeric;begin
  if jsonb_typeof(cfg) is distinct from 'object' or exists(select 1 from jsonb_object_keys(cfg) x where not public.hh_euro_defaults() ? x) then raise exception 'Ungültige Euro-Einstellungen';end if;
+ cfg:=cfg||jsonb_build_object('Bettel-Tout',coalesce(cfg->'Bettel-Tout',jsonb_build_object('enabled',true,'cents',(cfg->'Bettel'->>'cents')::numeric*1.5)));
  for k,v in select * from jsonb_each(public.hh_euro_defaults()) loop
   if jsonb_typeof(cfg->k) is distinct from 'object' or jsonb_typeof(cfg->k->'enabled') is distinct from 'boolean' then raise exception 'Spieloption fehlt: %',k;end if;
   if v->'cents'<>'null'::jsonb then
    if jsonb_typeof(cfg->k->'cents') is distinct from 'number' then raise exception 'Ungültiger Eurobetrag';end if;c:=(cfg->k->>'cents')::numeric;
-   if c<>trunc(c) or c<0 or c>100000 then raise exception 'Grundbetrag: 0 bis 1.000 Euro';end if;
+   if (case when k='Bettel-Tout' then c*4<>trunc(c*4) else c<>trunc(c) end) or c<0 or c>100000 then raise exception 'Grundbetrag: 0 bis 1.000 Euro';end if;
   else c:=null;end if;
   out:=out||jsonb_build_object(k,jsonb_build_object('enabled',(cfg->k->>'enabled')::boolean,'cents',c));
  end loop;
@@ -62,8 +63,13 @@ declare game text:=input->>'game';solo boolean;team boolean;result_used boolean;
  ann:=public.hh_euro_int(input->'announcement',1,8);if ann not in(1,2,4,8) then raise exception 'Ungültige Ansage';end if;
  laid:=public.hh_euro_int(input->'laid',0,4);if laid>0 and not(cfg->'Legen'->>'enabled')::boolean then raise exception 'Legen ist nicht freigegeben';end if;
  if game='Ramsch' then knock:=public.hh_euro_int(coalesce(input->'knockers','0'),0,4);end if;
- if(input->>'tout')::boolean then special:=case when game='Bettel' then 1.5 else 2 end;elsif(input->>'light')::boolean then special:=2;end if;
- v:=((cfg->game->>'cents')::bigint*spike+bonus*4)*special*ann*power(2,laid+knock);
+ if game='Bettel' and(input->>'tout')::boolean then
+  if not coalesce((cfg->'Bettel-Tout'->>'enabled')::boolean,true) then raise exception 'Bettel-Tout ist nicht freigegeben';end if;
+  v:=coalesce((cfg->'Bettel-Tout'->>'cents')::numeric,(cfg->'Bettel'->>'cents')::numeric*1.5)*4*ann*power(2,laid+knock);
+ else
+  if(input->>'tout')::boolean or(input->>'light')::boolean then special:=2;end if;
+  v:=((cfg->game->>'cents')::bigint*spike+bonus*4)*special*ann*power(2,laid+knock);
+ end if;
  if v<>trunc(v) or v<0 or v>1000000000000 then raise exception 'Spielwert zu groß';end if;
  seat:=public.hh_euro_int(input->'seat',0,3);won:=(input->>'won')::boolean;
  if team then partner:=public.hh_euro_int(input->'partner',0,3);if partner=seat or(game='Kreuzspiel' and partner<>(seat+2)%4) then raise exception 'Bitte das korrekte Zweierteam wählen';end if;end if;
@@ -108,7 +114,7 @@ declare uid uuid:=auth.uid();writer boolean;state_row public.hh_euro_rooms;paylo
  if p_action not in('get','activate','deactivate','configure','new','add','undo','finish') then raise exception 'Unbekannte Euro-Aktion';end if;
  if p_action<>'get' then
   perform pg_advisory_xact_lock_shared(194717,29);
-  if p_action<>'deactivate' and not writer then raise exception 'Nur Kolsbernd und Yannik dürfen Euro-Ergebnisse bearbeiten' using errcode='42501';end if;
+  if p_action<>'deactivate' and not writer then raise exception 'Dieses Konto darf keine Euro-Ergebnisse bearbeiten' using errcode='42501';end if;
   perform 1 from public.hh_rooms where id=p_room for update;
  end if;
  select r.ended_at,s.payload into ended,payload from public.hh_rooms r join public.hh_states s on s.room_id=r.id where r.id=p_room;

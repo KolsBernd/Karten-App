@@ -22,6 +22,8 @@ insert into public.hh_rooms(id,created_by) values('10000000-0000-0000-0000-00000
 insert into public.hh_members values('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001'),('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002'),('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003'),('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003');
 insert into public.hh_states select id,'{"people":[{"id":1,"name":"Spieler 1"},{"id":2,"name":"Spieler 2"},{"id":3,"name":"Spieler 3"},{"id":4,"name":"Spieler 4"}],"sessions":[{"id":1,"gameType":"Bierkopf","current":{"scores":[0,0],"rounds":[],"closed":false}}]}'::jsonb,0 from public.hh_rooms;
 \i 49-euro-raumspiel.sql
+-- Deliberately revoked synthetic account exercises the remaining read-only path.
+delete from public.hh_euro_writers where user_id='00000000-0000-0000-0000-000000000003';
 create temporary table vectors(v jsonb);
 \copy vectors from 'tests/euro-vectors.ndjson'
 do $$declare x jsonb;y jsonb;n int:=0;begin for x in select v from vectors loop y:=public.hh_euro_value(public.hh_euro_config(x->'cfg'),x->'input');assert y->'quarters'=x->'quarters','JS/SQL amount differs';assert y->'balances'=x->'balances','JS/SQL balances differ';n:=n+1;end loop;raise notice '% JS/SQL parity cases passed',n;end$$;

@@ -25,7 +25,7 @@
     Spitz: "Bettel, der sofort aufgelegt wird.",
     Ramsch:
       "Die wenigsten Augen gewinnen. Wer 120 Augen hat, gewinnt ebenfalls. Standardbetrag 0,10 €. Der Verlierer zahlt an alle anderen; bei 120 Augen zahlen alle an den ausgewählten Gewinner.",
-    Tout: "Kein Stich darf herausgehen; bei Bagga und Bettel nach der ersten Karte auflegen. Tout zählt ×2, bei Bettel ×1,5. Schneider und Durch zählen nicht zusätzlich.",
+    Tout: "Kein Stich darf herausgehen; bei Bagga und Bettel nach der ersten Karte auflegen. Tout zählt ×2; bei Bettel gilt der separate Bettel-Tout-Betrag. Schneider und Durch zählen nicht zusätzlich.",
     Light:
       "Bei King, Wenz, Geier oder Solo muss genau ein Stich herausgehen. Alternativ zu Tout. Light zählt ×2 ohne Spitzen und ohne Zuschläge für Schneider oder Durch.",
     Jungfrau:
@@ -42,6 +42,7 @@
     Object.fromEntries(
       [
         ...games,
+        "Bettel-Tout",
         "Tout",
         "Light",
         "Jungfrau",
@@ -77,21 +78,32 @@
               Ramsch: 10,
               Kreuzspiel: 5,
               Bettel: 15,
+              "Bettel-Tout": 22.5,
               Schneider: 5,
               Durch: 5,
             }[name] ?? null,
         },
       ]),
     );
-  function parseCents(input) {
-    const s = String(input).trim();
-    if (!/^\d+(?:[.,]\d{1,2})?$/.test(s))
-      throw Error("Betrag mit höchstens zwei Nachkommastellen eingeben.");
+  // Ordinary tariffs use cents. Bettel-Tout may preserve the historical
+  // 1.5x tariff exactly, so its input accepts exact quarter-cent increments.
+  function parseCents(input, fractional = false) {
+    const s = String(input).trim(), precision = fractional ? 4 : 2;
+    if (!(fractional ? /^\d+(?:[.,]\d{1,4})?$/ : /^\d+(?:[.,]\d{1,2})?$/).test(s))
+      throw Error(fractional ? "Betrag mit höchstens vier Nachkommastellen eingeben." : "Betrag mit höchstens zwei Nachkommastellen eingeben.");
     const [a, b = ""] = s.replace(",", ".").split(".");
-    const n = Number(a) * 100 + Number(b.padEnd(2, "0"));
-    if (!Number.isSafeInteger(n) || n > 100000)
+    const scaled = Number(a) * 10 ** precision + Number(b.padEnd(precision, "0"));
+    if (!Number.isSafeInteger(scaled) || scaled > 1000 * 10 ** precision)
       throw Error("Betrag zwischen 0 und 1.000 Euro eingeben.");
-    return n;
+    if (fractional && scaled % 25 !== 0)
+      throw Error("Bettel-Tout in Viertelcent-Schritten eingeben, zum Beispiel 0,225 oder 0,25 Euro.");
+    return fractional ? scaled / 100 : scaled;
+  }
+  // Missing tariffs in pre-v56 room drafts keep their previous 1.5x value.
+  function normalizeConfig(config) {
+    return { ...config, "Bettel-Tout": config["Bettel-Tout"] || {
+      enabled: true, cents: (config.Bettel?.cents ?? 15) * 1.5
+    }};
   }
   const spikesAllowed = (game, light = false) =>
     !light &&
@@ -99,6 +111,7 @@
   const resultAllowed = (game) =>
     !["Ramsch", "Spitz", "Bagga", "Bettel"].includes(game);
   function calculate(config, input) {
+    config = normalizeConfig(config);
     if (!games.includes(input.game) || !config[input.game]?.enabled)
       throw Error("Dieses Spiel ist nicht freigegeben.");
     const c = config[input.game].cents;
@@ -125,6 +138,7 @@
     if (
       input.tout &&
       (!config.Tout.enabled ||
+        (input.game === "Bettel" && !config["Bettel-Tout"].enabled) ||
         ![...solo, "Bagga", "Bettel"].includes(input.game))
     )
       throw Error("Tout ist für dieses Spiel nicht freigegeben.");
@@ -147,10 +161,16 @@
         (input.result === "durch" ? config.Durch.cents : 0)
       : 0;
     let quarters = c * spikeFactor + bonus * 4;
-    // Bettel has no Spitzen/bonuses with Tout, so ×1.5 stays exact in quarter-cents.
+    // Bettel-Tout is an independent tariff, not an additional multiplier.
+    if (input.game === "Bettel" && input.tout) {
+      const tariff = config["Bettel-Tout"].cents;
+      if (!Number.isSafeInteger(tariff * 4) || tariff < 0 || tariff > 100000)
+        throw Error("Ungültiger Bettel-Tout-Betrag.");
+      quarters = tariff * 4;
+    }
     const specialMultiplier = input.tout
       ? input.game === "Bettel"
-        ? 1.5
+        ? 1
         : 2
       : input.light
         ? 2
@@ -207,6 +227,7 @@
     calculate,
     settlement,
     parseCents,
+    normalizeConfig,
     spikesAllowed,
     resultAllowed,
     games,
@@ -244,6 +265,8 @@
     Spitz: "cards/euro-spitz.svg",
     Ramsch: "cards/euro-ramsch.svg",
   };
+  descriptions["Bettel-Tout"] = "Eigenständiger Betrag für Bettel mit Tout. Ansagen und Leger multiplizieren danach.";
+  icons["Bettel-Tout"] = icons.Bettel;
   let config = defaults(),
     history = [],
     state = {
@@ -329,7 +352,7 @@
     }
     root.append(section("Wer spielt?", people));
     const variants = el("div", "choices games");
-    for (const game of games) {
+    for (const game of games.filter((g) => config[g].enabled)) {
       const b = option(
         game,
         state.game === game,
@@ -407,7 +430,7 @@
     if (resultAllowed(state.game) && !state.tout && !state.light)
       root.append(section("Spielergebnis", results));
     const toutAllowed =
-      config.Tout.enabled && [...solo, "Bagga", "Bettel"].includes(state.game);
+      config.Tout.enabled && (state.game !== "Bettel" || config["Bettel-Tout"].enabled) && [...solo, "Bagga", "Bettel"].includes(state.game);
     const lightAllowed = config.Light.enabled && solo.includes(state.game);
     if (toutAllowed || lightAllowed) {
       const group = el("div", "choices");
@@ -622,6 +645,7 @@
     body.replaceChildren();
     for (const name of [
       ...games,
+      "Bettel-Tout",
       "Tout",
       "Light",
       "Jungfrau",
@@ -674,14 +698,14 @@
         const input = el("input");
         input.type = "text";
         input.inputMode = "decimal";
-        input.value = (cfg.cents / 100).toFixed(2).replace(".", ",");
+        input.value = new Intl.NumberFormat("de-DE", {minimumFractionDigits:2, maximumFractionDigits:4, useGrouping:false}).format(cfg.cents / 100);
         input.dataset.price = name;
         input.setAttribute("aria-label", name + " Betrag in Euro");
         price.append(input);
       } else
         price.textContent =
           name === "Tout"
-            ? "×2 / Bettel ×1,5"
+            ? "×2 / Bettel separat"
             : ["Light", "Jungfrau"].includes(name)
               ? "×2"
               : name === "Legen"
@@ -709,7 +733,7 @@
         .forEach((n) => (draft[n.dataset.enable].enabled = n.checked));
       document
         .querySelectorAll("[data-price]")
-        .forEach((n) => (draft[n.dataset.price].cents = parseCents(n.value)));
+        .forEach((n) => (draft[n.dataset.price].cents = parseCents(n.value, n.dataset.price === "Bettel-Tout")));
       if (!games.some((g) => draft[g].enabled))
         throw Error("Mindestens ein Spiel freigeben.");
       if (draft.Ramsch.enabled && draft.Kreuzspiel.enabled)

@@ -79,3 +79,11 @@ Die Bildschirmtests laufen ausschließlich auf HTTPS-Loopback mit temporärem Te
 Konkurrierende Änderungen erzwingen erneute Bestätigung. Nach unsicherem Verbindungsabbruch erfolgt keine automatische Doppelbuchung. Einstellungen sind an die geöffnete Revision gebunden; unveränderte Abfragen erhalten Eingabefokus und Auswahl. Die getrennte Speicherung schließt finanzielle Daten aus Profil-/Globalstatistiken und bestehenden Zuschauer-RPCs aus. Raum- und globale Resets leeren die Euro-Verläufe; Raumlöschung wirkt über Fremdschlüssel.
 
 Die frühere Standalone-Testseite enthält nur noch einen Verweis auf die App. Die gemeinsame Berechnungsbibliothek bleibt für vorhandene Regressionen kompatibel. Diese Veröffentlichung erfolgt auf Wunsch ohne weitere Testläufe; ältere isolierte Prüfergebnisse sind keine neue Live-Abnahme und kein unabhängiges Sicherheitsgutachten.
+
+## Euro-Tarife und Bestandskonten (Version 56)
+
+`50-euro-auswahl-und-bettel-tout.sql` ergänzt die vorhandenen Profile einmalig in der internen Writer-Liste. Zukünftige Registrierungen ändern diese Liste nicht. Die bisherigen Mitgliedschafts-, E-Mail- und Revisionsprüfungen bleiben erhalten. Die Freigabe wird ausschließlich serverseitig beurteilt.
+
+`Bettel-Tout` ist eine eigene Konfigurationszeile mit Viertelcent-Präzision. Fehlt sie in einem alten Raum, ergänzen Client und Server den früheren Bettelbetrag ×1,5 als Vorgabe. Der ausdrückliche neue Tarif wird anschließend unabhängig vom Bettel-Grundbetrag verwendet; nur Ansagen und Leger multiplizieren ihn. Historische gespeicherte Beträge werden nicht neu berechnet. Der Euro-Client filtert Spielbuttons nach `enabled` und verwirft eine inzwischen deaktivierte Eingabeauswahl.
+
+Gezielte Prüfung: `node tests/euro-tariff-regression.cjs`; keine umfangreichen Bildschirm-/Datenbanktests für diese Veröffentlichung.
