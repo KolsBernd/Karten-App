@@ -1,4 +1,4 @@
-# Kartabend 57
+# Kartabend 58
 
 Kartabend verwaltet gemeinsame Spielstände, private Räume, Kartabendanfragen, Freundschaften und Turniere. Die Oberfläche läuft als installierbare Web-App; Supabase verwaltet Anmeldung, Zugriffsschutz und gemeinsame Daten.
 
@@ -45,3 +45,5 @@ Version 55 integriert Schafkopf (€) als serverseitig gespeichertes Raumspiel m
 Version 56 blendet abgewählte Euro-Spiele aus und bietet einen eigenständigen Bettel-Tout-Tarif. Die bestehende Kontenliste erhält serverseitig Schreibrechte; Raummitgliedschaft und bestätigte E-Mail bleiben Pflicht. Bereits gespeicherte Ergebnisse werden nicht neu bewertet. Installationserweiterung: `50-euro-auswahl-und-bettel-tout.sql`. Nur gezielte Tarif- und Syntaxprüfungen, kein umfangreicher Testlauf.
 
 Version 57: Räume/Turniere über einen gemeinsamen oberen Umschalter; Krawallo Schneider angesagt 5 Punkte, mit Durch 6. Alte Einträge behalten ihre Wertung. Migration 51-krawallo-schneider.sql vor Auslieferung einrichten.
+
+Version 58: Offene Anfragen können per Swipe kontobezogen ausgeblendet und wiederhergestellt werden. Anfrage- und Mitgliedschaftsstatus bleiben unverändert. Badge und erneut eröffnete Anfragen werden berücksichtigt. Migration: 52-anfragen-ausblenden.sql.
