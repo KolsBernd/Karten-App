@@ -1,0 +1,13 @@
+/* One shared navigation for room and tournament overviews. */
+#hhNavTournaments{display:none!important}
+.hh-lobby-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:6px 0 20px;border-radius:17px;background:var(--panel,#f0eff3);border:1px solid var(--line,#e6e3ea);touch-action:pan-y}
+.hh-lobby-modes[hidden],.hh-lobby-modes.hide{display:none!important}
+.hh-lobby-modes button{min-width:0;min-height:48px;margin:0;border:0;border-radius:13px;font:inherit;font-weight:650;background:transparent;color:inherit;white-space:nowrap}
+.hh-lobby-modes button[aria-pressed=true]{background:#aa0b24;color:#fff;box-shadow:0 2px 6px #0001}
+.hh-lobby-modes button:focus-visible{outline:3px solid #6cc496;outline-offset:2px}
+.hh-lobby-modes button[hidden]{display:none}
+.hh-lobby-modes:has(button[hidden]){grid-template-columns:1fr}
+#hhLobbyNav button[hidden]{display:none!important}
+
+/* Room/action buttons must not cover the revealed notification action. */
+.hh-swipe-message>.hh-message-delete{z-index:3}

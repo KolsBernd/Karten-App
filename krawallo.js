@@ -22,7 +22,7 @@
     if (announcement === 'Schwarz angesagt' && outcome !== 'Durch' || announcement === 'Schneider angesagt' && outcome === 'Schneider frei')
       throw Error('Das Ergebnis erfüllt die Ansage nicht.');
     const base = announcement === 'Grundspiel' ? 4 + RESULTS.indexOf(outcome)
-      : announcement === 'Schneider angesagt' ? 6 + Number(outcome === 'Durch') : 8;
+      : announcement === 'Schneider angesagt' ? 5 + Number(outcome === 'Durch') : 8;
     return base * 2 ** shots;
   }
   function totals(sheet) {
@@ -55,7 +55,7 @@
     const awarded = points(draft.announcement, outcome, draft.shots);
     scores[winner] += awarded;
     return {
-      entry_format: 'krawallo-v2', winner, variant: draft.variant,
+      entry_format: 'krawallo-v2', scoring_version: 3, winner, variant: draft.variant,
       announcement: draft.announcement, result: outcome, shots: draft.shots,
       points: awarded, scores, results: sheet.players.map((id, i) => ({ id, points: scores[i < 2 ? 0 : 1] })), date: new Date().toISOString()
     };
