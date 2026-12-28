@@ -162,13 +162,77 @@
     css.href = "schafkopf-euro.css";
     shadow.append(css);
     const style = node("style");
-    style.textContent = `:host{display:block;--bg:#f7f7fa;--card:#fff;--fg:#242126;--muted:#716d77;--line:#e6e3ea;--soft:#f0eff3;--red:#aa0b24;--red2:#ad1732;font:16px/1.45 system-ui;color:var(--fg)}:host([data-theme=dark]){--bg:#121216;--card:#1e1e25;--fg:#f6f5f8;--muted:#b4afbd;--line:#39353f;--soft:#2b2831}main{padding:0 0 14px}.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}.score{top:68px}.score-players .avatar{width:clamp(44px,8vw,66px);height:clamp(44px,8vw,66px)}.players .name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.net{font-variant-numeric:tabular-nums;white-space:nowrap}.readonly{padding:12px;border-radius:14px;background:var(--soft);font-size:14px}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.summary>div{padding:10px;background:var(--soft);border-radius:12px;min-width:0}.summary strong{display:block}details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:650}.hand-row{display:grid;grid-template-columns:1fr auto;gap:6px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.hand-row small{grid-column:1/-1;color:var(--muted)}.game-name{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;min-width:0}.game-name img{flex:none}.game-name img{width:34px;height:34px;object-fit:contain}.totals td,.totals th{font-variant-numeric:tabular-nums}.settings-note{font-size:12px;color:var(--muted);display:block}.settings-name{display:flex;align-items:center;gap:7px;min-width:100px}.settings-name img{width:38px;height:36px;object-fit:contain}.transfer{padding:10px;background:var(--soft);border-radius:12px;margin:8px 0}.history-logo{display:inline-flex;align-items:center;gap:6px}.history-logo .avatar{width:28px;height:28px;font-size:12px}.score-top .muted{font-size:12px}.actions{display:grid;gap:8px;margin-top:12px}.actions button{width:100%;min-height:46px}button[aria-pressed=true].jungfrau-choice{background:transparent}.status{font-size:14px;color:var(--muted)}@media(max-width:420px){.score{padding:10px;top:60px}.players{gap:6px}.players>button{padding:8px 2px;font-size:12px}.score-players>div{font-size:12px}.score-players .net{font-size:13px}.summary{grid-template-columns:1fr}.history-logo{white-space:nowrap}.settings-name{min-width:80px}.settings-name img{width:28px;height:30px}table{font-size:13px}th,td{padding:8px 4px}input[type=text]{width:72px;padding:8px 4px}.info{min-width:36px;padding:6px}td:first-child{width:36px}.score-top{gap:5px}.score-top>strong:last-child{font-size:18px}}`;
+    style.textContent = `:host{display:block;--bg:#f7f7fa;--card:#fff;--fg:#242126;--muted:#716d77;--line:#e6e3ea;--soft:#f0eff3;--red:#aa0b24;--red2:#ad1732;font:16px/1.45 system-ui;color:var(--fg)}:host([data-theme=dark]){--bg:#121216;--card:#1e1e25;--fg:#f6f5f8;--muted:#b4afbd;--line:#39353f;--soft:#2b2831}main{padding:0 0 14px}.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}.score{top:68px}.score-players .avatar{width:clamp(44px,8vw,66px);height:clamp(44px,8vw,66px)}.players .name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.net{font-variant-numeric:tabular-nums;white-space:nowrap}.readonly{padding:12px;border-radius:14px;background:var(--soft);font-size:14px}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.summary>div{padding:10px;background:var(--soft);border-radius:12px;min-width:0}.summary strong{display:block}details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:650}.hand-row{display:grid;grid-template-columns:1fr auto;gap:6px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.hand-row small{grid-column:1/-1;color:var(--muted)}.game-name{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;min-width:0}.game-name img{flex:none}.game-name img{width:34px;height:34px;object-fit:contain}.totals td,.totals th{font-variant-numeric:tabular-nums}.settings-note{font-size:12px;color:var(--muted);display:block}.settings-name{display:flex;align-items:center;gap:7px;min-width:100px}.settings-name img{width:38px;height:36px;object-fit:contain}.transfer{padding:10px;background:var(--soft);border-radius:12px;margin:8px 0}.history-logo{display:inline-flex;align-items:center;gap:6px}.history-logo .avatar{width:28px;height:28px;font-size:12px}.score-top .muted{font-size:12px}.actions{display:grid;gap:8px;margin-top:12px}.actions button{width:100%;min-height:46px}button[aria-pressed=true].jungfrau-choice{background:transparent}.status{font-size:14px;color:var(--muted)}@media(max-width:420px){.score{padding:10px;top:60px}.players{gap:6px}.players>button{padding:8px 2px;font-size:12px}.score-players>div{font-size:12px}.score-players .net{font-size:13px}.summary{grid-template-columns:1fr}.history-logo{white-space:nowrap}.settings-name{min-width:80px}.settings-name img{width:28px;height:30px}table{font-size:13px}th,td{padding:8px 4px}input[type=text]{width:72px;padding:8px 4px}.info{min-width:36px;padding:6px}td:first-child{width:36px}.score-top{gap:5px}.score-top>strong:last-child{font-size:18px}}
+.hh-dealer-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;border-top:1px solid var(--line,#d9dce1);font-size:.875rem}
+.hh-dealer-bar[hidden]{display:none!important}.hh-dealer-status{font-weight:650;min-width:0;overflow-wrap:anywhere}
+.hh-dealer-profile-trigger{display:inline-flex!important;align-items:center;justify-content:center;position:relative;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;background:transparent!important;color:inherit!important;border:0!important;box-shadow:none!important;border-radius:50%!important;cursor:pointer}
+.hh-dealer-profile-trigger:focus-visible{outline:3px solid #aa0b24;outline-offset:3px}
+.hh-dealer-profile-action{display:grid;gap:6px;margin:12px 0 16px}
+.hh-dealer-profile-action button{width:100%;min-height:44px;margin:0}
+.hh-dealer-profile-note{font-size:.8rem;color:var(--muted,#716d77)}
+[data-dealer-player].hh-is-dealer{position:relative;overflow:visible}
+.hh-dealer-badge{display:grid;place-items:center;position:absolute;inset:-4px -4px auto auto;width:22px;height:22px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;background:#aa0b24;color:#fff;z-index:2;pointer-events:none}
+.hh-dealer-badge svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:500px){.hh-dealer-bar{padding:4px 8px;font-size:.8rem;gap:4px}.hh-dealer-badge{width:19px;height:19px}.hh-dealer-badge svg{width:13px;height:13px}}
+`;
     shadow.append(style);
     const main = node("main");
     shadow.append(main);
     const settings = node("dialog");
     settings.setAttribute("aria-label", "Euro-Spieleinstellungen");
     shadow.append(settings);
+    const playerStats=node("dialog");
+    playerStats.setAttribute("aria-label","Spielerstatistik · Schafkopf (€)");
+    playerStats.className="hh-euro-player-stats";
+    shadow.append(playerStats);
+    let playerStatsContext=null;
+    playerStats.addEventListener("close",()=>{if(playerStats.open)return;playerStatsContext=null;playerStats.replaceChildren();});
+    function euroDealerContext(){
+      const st=current(),api=window.HHDealer;
+      if(!api||!model?.active||!st||!target||target!==c.room()||!c.user()||c.tournament()||c.view()!=="play")return null;
+      const order=api.seatsFor("Schafkopf (€)",st);
+      return {st,api,order,room:target,user:c.user().id,revision,series:st.id,
+        canChoose:!!(order.length&&!st.closed&&canWrite&&!ended&&!busy&&!uncertain&&navigator.onLine!==false)};
+    }
+    function euroDealerEligible(context,id){
+      return !!context?.canChoose&&context.order.includes(id)&&c.people().some(p=>p.id===id&&!p.deleted);
+    }
+    function sameEuroDealer(captured,latest){
+      return !!captured&&!!latest&&captured.room===latest.room&&captured.user===latest.user&&captured.revision===latest.revision&&captured.series===latest.series&&JSON.stringify(captured.order)===JSON.stringify(latest.order);
+    }
+    function refreshEuroPlayerAction(){
+      const latest=euroDealerContext(),b=playerStats.querySelector("#hhEuroProfileChooseDealer");
+      if(!b||!playerStatsContext)return;
+      if(!sameEuroDealer(playerStatsContext,latest)||!euroDealerEligible(latest,playerStatsContext.id)){
+        b.disabled=true;const note=playerStats.querySelector(".hh-dealer-profile-note");
+        if(note)note.textContent="Spielstand geändert. Bitte Statistik erneut öffnen.";
+      }
+    }
+    function openEuroPlayerStats(id,source){
+      const ctx=euroDealerContext(),s=ctx?.st;
+      if(!s||!source?.isConnected||!source.closest(".score-players")||source.dataset.dealerPlayer!==ctx.api.canonicalId(id)||!s.players.includes(id))return;
+      const seat=s.players.indexOf(id);
+      playerStatsContext={...ctx,id};const captured=playerStatsContext;
+      const heading=node("h2","",name(id)),description=node("p","muted","Schafkopf (€) · Statistik dieser Abrechnung");
+      const summary=node("div","status");
+      summary.append(node("p","","Gespeicherte Partien: "+s.rounds.length),node("p","","Positive Partien: "+s.rounds.filter(r=>(r.balances?.[seat]||0)>0).length),node("p","","Nettobetrag: "+qEuro(s.totals[seat]||0)));
+      playerStats.replaceChildren(heading,description,summary);
+      if(euroDealerEligible(ctx,id)){
+        const action=node("div","hh-dealer-profile-action"),b=node("button","primary wide","Als Geber auswählen"),note=node("div","hh-dealer-profile-note","Nur für diese laufende Abrechnung.");
+        b.type="button";b.id="hhEuroProfileChooseDealer";
+        if(ctx.api.current(s,ctx.order)===id){b.disabled=true;note.textContent="Aktueller Geber dieser Partie.";}
+        b.onclick=()=>{
+          const latest=euroDealerContext();
+          if(playerStatsContext!==captured||!playerStats.open||!sameEuroDealer(captured,latest)||!euroDealerEligible(latest,id)){
+            b.disabled=true;note.textContent="Spielstand geändert. Bitte Statistik erneut öffnen.";return;
+          }
+          b.disabled=true;playerStatsContext=null;playerStats.close();act(()=>mutate("dealer",{player:id}));
+        };
+        action.append(b,note);playerStats.append(action);
+      }
+      const close=node("button","secondary wide","Schließen");close.type="button";close.onclick=()=>playerStats.close();playerStats.append(close);
+      if(!playerStats.open)playerStats.showModal();
+    }
     function current() {
       const st = model?.current;
       if (st) st.config = rules.normalizeConfig(st.config);
@@ -430,6 +494,7 @@
     const rulesTotals = (rounds) =>
       rounds.reduce((a, r) => a.map((n, i) => n + r.balances[i]), [0, 0, 0, 0]);
     function render() {
+      refreshEuroPlayerAction();
       host.dataset.theme = document.documentElement.dataset.theme || "light";
       main.replaceChildren();
       const st = current();
@@ -467,14 +532,25 @@
       const players = node("div", "players score-players");
       st.players.forEach((id, i) => {
         const p = node("div");
+        const avatar=face(id);
+        const trigger=node("button","hh-dealer-profile-trigger");trigger.type="button";
+        trigger.dataset.dealerPlayer=window.HHDealer?.canonicalId(id)??String(id);
+        trigger.setAttribute("aria-label","Statistik von "+name(id)+" anzeigen");
+        trigger.append(avatar);trigger.onclick=()=>openEuroPlayerStats(id,trigger);
         p.append(
-          face(id),
+          trigger,
           node("span", "name", name(id)),
           node("strong", "net", qEuro(st.totals[i] || 0)),
         );
         players.append(p);
       });
       score.append(players);
+      if (window.HHDealer && !st.closed) {
+        const d=window.HHDealer;
+        const chosen=d.renderBar(score,{sheet:st,order:d.seatsFor('Schafkopf (€)',st),name,
+          canChoose:!!euroDealerContext()?.canChoose});
+        d.mark(players,chosen);
+      }
       main.append(score);
       if (notice) main.append(node("p", "status", notice));
       if (uncertain) {
@@ -1041,6 +1117,7 @@
       }
     }
     function decorate() {
+      refreshEuroPlayerAction();
       document.body.classList.toggle("hh-euro-selected", !!target && !!model?.active && !c.tournament());
       const inPlay = c.view() === "play",
         visible = !!target && !!model?.active && inPlay && !c.tournament();
@@ -1250,6 +1327,7 @@
       clearInterval(timer);
       timer = null;
       if (settings.open) settings.close();
+      if (playerStats.open) playerStats.close();
       host.classList.add("hide");
       main.replaceChildren();
       document.body.classList.remove("hh-euro-game", "hh-euro-selected");

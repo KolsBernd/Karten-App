@@ -28,9 +28,14 @@
         const revision = Number(fresh.revision);
         run.failures = 0; run.backoffUntil = 0;
         if (Number.isSafeInteger(revision) && (revision > c.rev || run.reconcile && revision === c.rev)) {
-          adopt(fresh.payload);
-          c.rev = revision;
-          c.committed = structuredClone(fresh.payload);
+          // Validate first, then publish the same acknowledged revision and
+          // payload before repainting score/dealer UI.
+          const raw=structuredClone(fresh.payload);
+          const validated=structuredClone(c.validateGameData(structuredClone(raw)));
+          c.rev=revision;
+          c.committed=raw;
+          c.data=validated;
+          c.render();
           run.reconcile = false;
           c.status('Live aktualisiert · Revision ' + c.rev);
         }

@@ -231,6 +231,7 @@
       if (!confirmed && !await c.confirm('Letzte Partie zurücknehmen?', 'Der letzte Eintrag wird entfernt. Fortfahren?'))
         return;
       st.rounds.pop();
+      window.HHDealer?.prune(st);
       c.save();
     }
     function resultDialog(st) {

@@ -19,11 +19,29 @@ test('Euro: kompakte Einstellungen und Ramsch-Symbole',async({page},info)=>{
 });
 
 test('Euro: bestätigte Mitglieder lesen ohne Schreibrechte',async({page})=>{
- await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.goto('/fixtures/euro-room.html#reader');await expect.poll(()=>page.evaluate(()=>!!window.testEuroReady)).toBe(true);const root=view(page);await expect(root).toBeVisible();await expect(root.getByText('Nur Kolsbernd und Yannik können Ergebnisse eintragen und abrechnen.',{exact:true})).toBeVisible();await expect(root.getByRole('button',{name:'Partie eintragen',exact:true})).toHaveCount(0);await expect(root.getByRole('button',{name:'Abrechnung',exact:true})).toHaveCount(0);await expect(root.locator('.score')).toContainText('0,60');
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.goto('/fixtures/euro-room.html#reader');await expect.poll(()=>page.evaluate(()=>!!window.testEuroReady)).toBe(true);const root=view(page);await expect(root).toBeVisible();await expect(root.getByText('Nur freigeschaltete Mitglieder dieses Raums können Ergebnisse eintragen und abrechnen.',{exact:true})).toBeVisible();await expect(root.getByRole('button',{name:'Partie eintragen',exact:true})).toHaveCount(0);await expect(root.getByRole('button',{name:'Abrechnung',exact:true})).toHaveCount(0);await expect(root.locator('.score')).toContainText('0,60');
 });
 
 test('Euro: veraltete Bestätigung und Einstellungen überschreiben nichts',async({page})=>{
  await start(page);const root=view(page);await root.getByRole('button',{name:'Einstellungen',exact:true}).click();const settings=root.getByRole('dialog');await page.evaluate(()=>window.testEuroPeerConfigure());await expect(settings).toBeVisible();await settings.getByRole('button',{name:'Einstellungen speichern',exact:true}).click();await expect(settings.getByRole('alert')).toContainText('zwischenzeitlich geändert');expect(await page.evaluate(()=>window.testEuroState().current.config.Solo.cents)).toBe(30);await settings.getByRole('button',{name:'Zurück',exact:true}).click();
  await root.getByRole('button',{name:'Partie eintragen',exact:true}).click();await root.getByRole('button',{name:'Abrechnung',exact:true}).click();await page.evaluate(()=>window.testEuroPeerAdd());await page.locator('#testYes').click();expect(await page.evaluate(()=>window.testEuroState().current.closed)).toBe(false);await expect(root.locator('.status')).toContainText('erneut prüfen');
  await root.getByRole('button',{name:'Abrechnung',exact:true}).click();await page.locator('#testYes').click();expect(await page.evaluate(()=>window.testEuroState().current.closed)).toBe(true);expect(await page.evaluate(()=>window.testEuroState().current.transfers.length)).toBe(2);
+});
+
+test('V60 Euro profile dealer and undo',async({page})=>{
+ await page.addInitScript({path:require('node:path').resolve(__dirname,'../../dealer-rotation.js')});
+ const errors=await start(page),root=view(page);
+ await root.getByRole('button',{name:'Statistik von Clara Test anzeigen'}).click();
+ const dlg=root.getByRole('dialog',{name:'Spielerstatistik · Schafkopf (€)'});await expect(dlg).toBeVisible();await expect(dlg).toContainText('Clara Test');
+ await dlg.getByRole('button',{name:'Als Geber auswählen'}).click();
+ await expect(root.locator('.hh-is-dealer')).toHaveAttribute('data-dealer-player','3');
+ await root.getByRole('button',{name:'Partie eintragen',exact:true}).click();
+ await expect(root.locator('.hh-is-dealer')).toHaveAttribute('data-dealer-player','4');
+ await root.getByRole('button',{name:'Letzte Partie zurücknehmen',exact:true}).click();await page.locator('#testYes').click();
+ await expect(root.locator('.hh-is-dealer')).toHaveAttribute('data-dealer-player','3');expect(errors).toEqual([]);
+});
+test('V60 Euro reader profile has no dealer action',async({page})=>{
+ await page.addInitScript({path:require('node:path').resolve(__dirname,'../../dealer-rotation.js')});
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.goto('/fixtures/euro-room.html#reader');await expect.poll(()=>page.evaluate(()=>!!window.testEuroReady)).toBe(true);
+ const root=view(page);await root.getByRole('button',{name:'Statistik von Clara Test anzeigen'}).click();const dlg=root.getByRole('dialog',{name:'Spielerstatistik · Schafkopf (€)'});await expect(dlg).toBeVisible();await expect(dlg.getByRole('button',{name:'Als Geber auswählen'})).toHaveCount(0);
 });

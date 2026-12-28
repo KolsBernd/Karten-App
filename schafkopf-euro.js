@@ -88,22 +88,36 @@
   // Ordinary tariffs use cents. Bettel-Tout may preserve the historical
   // 1.5x tariff exactly, so its input accepts exact quarter-cent increments.
   function parseCents(input, fractional = false) {
-    const s = String(input).trim(), precision = fractional ? 4 : 2;
-    if (!(fractional ? /^\d+(?:[.,]\d{1,4})?$/ : /^\d+(?:[.,]\d{1,2})?$/).test(s))
-      throw Error(fractional ? "Betrag mit höchstens vier Nachkommastellen eingeben." : "Betrag mit höchstens zwei Nachkommastellen eingeben.");
+    const s = String(input).trim(),
+      precision = fractional ? 4 : 2;
+    if (
+      !(fractional ? /^\d+(?:[.,]\d{1,4})?$/ : /^\d+(?:[.,]\d{1,2})?$/).test(s)
+    )
+      throw Error(
+        fractional
+          ? "Betrag mit höchstens vier Nachkommastellen eingeben."
+          : "Betrag mit höchstens zwei Nachkommastellen eingeben.",
+      );
     const [a, b = ""] = s.replace(",", ".").split(".");
-    const scaled = Number(a) * 10 ** precision + Number(b.padEnd(precision, "0"));
+    const scaled =
+      Number(a) * 10 ** precision + Number(b.padEnd(precision, "0"));
     if (!Number.isSafeInteger(scaled) || scaled > 1000 * 10 ** precision)
       throw Error("Betrag zwischen 0 und 1.000 Euro eingeben.");
     if (fractional && scaled % 25 !== 0)
-      throw Error("Bettel-Tout in Viertelcent-Schritten eingeben, zum Beispiel 0,225 oder 0,25 Euro.");
+      throw Error(
+        "Bettel-Tout in Viertelcent-Schritten eingeben, zum Beispiel 0,225 oder 0,25 Euro.",
+      );
     return fractional ? scaled / 100 : scaled;
   }
   // Missing tariffs in pre-v56 room drafts keep their previous 1.5x value.
   function normalizeConfig(config) {
-    return { ...config, "Bettel-Tout": config["Bettel-Tout"] || {
-      enabled: true, cents: (config.Bettel?.cents ?? 15) * 1.5
-    }};
+    return {
+      ...config,
+      "Bettel-Tout": config["Bettel-Tout"] || {
+        enabled: true,
+        cents: (config.Bettel?.cents ?? 15) * 1.5,
+      },
+    };
   }
   const spikesAllowed = (game, light = false) =>
     !light &&
@@ -265,7 +279,8 @@
     Spitz: "cards/euro-spitz.svg",
     Ramsch: "cards/euro-ramsch.svg",
   };
-  descriptions["Bettel-Tout"] = "Eigenständiger Betrag für Bettel mit Tout. Ansagen und Leger multiplizieren danach.";
+  descriptions["Bettel-Tout"] =
+    "Eigenständiger Betrag für Bettel mit Tout. Ansagen und Leger multiplizieren danach.";
   icons["Bettel-Tout"] = icons.Bettel;
   let config = defaults(),
     history = [],
@@ -430,7 +445,9 @@
     if (resultAllowed(state.game) && !state.tout && !state.light)
       root.append(section("Spielergebnis", results));
     const toutAllowed =
-      config.Tout.enabled && (state.game !== "Bettel" || config["Bettel-Tout"].enabled) && [...solo, "Bagga", "Bettel"].includes(state.game);
+      config.Tout.enabled &&
+      (state.game !== "Bettel" || config["Bettel-Tout"].enabled) &&
+      [...solo, "Bagga", "Bettel"].includes(state.game);
     const lightAllowed = config.Light.enabled && solo.includes(state.game);
     if (toutAllowed || lightAllowed) {
       const group = el("div", "choices");
@@ -698,7 +715,11 @@
         const input = el("input");
         input.type = "text";
         input.inputMode = "decimal";
-        input.value = new Intl.NumberFormat("de-DE", {minimumFractionDigits:2, maximumFractionDigits:4, useGrouping:false}).format(cfg.cents / 100);
+        input.value = new Intl.NumberFormat("de-DE", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 4,
+          useGrouping: false,
+        }).format(cfg.cents / 100);
         input.dataset.price = name;
         input.setAttribute("aria-label", name + " Betrag in Euro");
         price.append(input);
@@ -733,7 +754,13 @@
         .forEach((n) => (draft[n.dataset.enable].enabled = n.checked));
       document
         .querySelectorAll("[data-price]")
-        .forEach((n) => (draft[n.dataset.price].cents = parseCents(n.value, n.dataset.price === "Bettel-Tout")));
+        .forEach(
+          (n) =>
+            (draft[n.dataset.price].cents = parseCents(
+              n.value,
+              n.dataset.price === "Bettel-Tout",
+            )),
+        );
       if (!games.some((g) => draft[g].enabled))
         throw Error("Mindestens ein Spiel freigeben.");
       if (draft.Ramsch.enabled && draft.Kreuzspiel.enabled)

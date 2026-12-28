@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-for(const name of ['login','registration','lobby','settings','profile','request-form','game-bierkopf','game-schleifer','game-schniffelkopf','game-klopfer','game-backwards','game-schafkopf','game-krawallo','krawallo-teams','schafkopf-settings'])test(name,async({page},info)=>{
+for(const name of ['login','registration','lobby','settings','profile','request-form','geber-bierkopf','game-bierkopf','game-schleifer','game-schniffelkopf','game-klopfer','game-backwards','game-schafkopf','game-krawallo','krawallo-teams','schafkopf-settings'])test(name,async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.goto('/fixtures/'+name+'.html');await page.evaluate(()=>document.fonts.ready);
@@ -24,7 +24,30 @@ for(const name of ['login','registration','lobby','settings','profile','request-
   const nav=page.locator('#hhLobbyNav:visible,.bottom-nav:visible,#hhTournamentPlayNav:visible').first();await expect(nav).toBeVisible();
   const before=await nav.boundingBox();await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));const after=await nav.boundingBox();expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(2);expect(Math.abs(after.y+after.height-metrics.height)).toBeLessThanOrEqual(2);
  }
+ if(name==='geber-bierkopf'){await expect(page.locator('.score-dock .hh-dealer-badge')).toBeVisible();await expect(page.locator('.hh-dealer-status')).toContainText('Spieler 1');await expect(page.locator('.hh-dealer-bar select')).toHaveCount(0);}
  if(name==='schafkopf-settings')await expect(page.locator('#hhRoomSchafTarget')).toBeVisible();
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.screenshot({path:info.outputPath(name+'.png'),fullPage:true});
+});
+
+test('V60 Spielerstatistik Geber, ohne Dropdown, keyboard and layout',async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.goto('/fixtures/geber-profil.html');
+ await page.evaluate(()=>{const d=document.querySelector('#profileDialog');if(d.open)d.close();d.showModal();});
+ const modal=page.locator('#profileDialog');await expect(modal).toBeVisible();await expect(modal.getByRole('button',{name:'Als Geber auswählen'})).toBeEnabled();
+ await expect(page.locator('.hh-dealer-bar select')).toHaveCount(0);
+ await expect(modal).toContainText('Spieler 3');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth+2));
+ await page.screenshot({path:info.outputPath('geber-profil.png')});
+});
+test('V60 segmented marker and reduced-motion',async({page})=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.addInitScript({path:require('node:path').resolve(__dirname,'../../segmented-marker.js')});
+ await page.goto('/fixtures/geber-bierkopf.html');
+ const root=page.locator('#gameSegments');
+ await expect(root).toHaveAttribute('data-marker-ready','true');
+ const prior=await root.evaluate(el=>el.style.getPropertyValue('--marker-x'));
+ await root.evaluate(el=>{const b=[...el.querySelectorAll('button')];b.forEach((v,i)=>v.setAttribute('aria-pressed',String(i===1)))});
+ await expect.poll(()=>root.evaluate(el=>el.style.getPropertyValue('--marker-x'))).not.toBe(prior);
+ expect(await root.evaluate(el=>getComputedStyle(el,'::before').transitionDuration)).toBe('0s');
 });

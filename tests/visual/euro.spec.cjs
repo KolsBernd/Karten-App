@@ -5,7 +5,7 @@ test('Schafkopf Euro Dummy',async({page},info)=>{
  await page.getByRole('button',{name:'Sau',exact:true}).click();await expect(page.locator('#save')).toBeDisabled();await page.getByRole('button',{name:'Platz 2 auswählen',exact:true}).click();await expect(page.locator('#save')).toBeEnabled();await expect(page.getByRole('heading',{name:'Spitzen',exact:true})).toHaveCount(0);await page.locator('#save').click();await expect(page.locator('[data-balance="0"]')).toContainText('0,05');await expect(page.locator('[data-balance="1"]')).toContainText('0,05');
  await page.getByRole('button',{name:'Solo',exact:true}).click();await page.getByRole('button',{name:'Eichel-Ober',exact:true}).click();await page.getByRole('button',{name:'Gras-Ober',exact:true}).click();await expect(amount).toContainText('0,30');await expect(page.getByRole('button',{name:'Eichel-Ober',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.getByRole('button',{name:'Gras-Ober',exact:true})).toHaveAttribute('aria-pressed','true');
  await page.getByRole('button',{name:'Durch',exact:true}).click();await expect(amount).toContainText('0,40');
- await page.getByRole('button',{name:'Einstellungen',exact:true}).click();await page.getByRole('checkbox',{name:'Solo freigeben',exact:true}).uncheck();await page.getByRole('button',{name:'Einstellungen speichern',exact:true}).click();await expect(page.getByRole('button',{name:'Solo',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:'Einstellungen',exact:true}).click();await page.getByRole('checkbox',{name:'Solo freigeben',exact:true}).uncheck();await page.getByRole('button',{name:'Einstellungen speichern',exact:true}).click();await expect(page.getByRole('button',{name:'Solo',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Einstellungen',exact:true}).click();await page.getByRole('checkbox',{name:'Solo freigeben',exact:true}).check();await page.getByRole('textbox',{name:'Solo Betrag in Euro',exact:true}).fill('0,10');await page.getByRole('button',{name:'Einstellungen speichern',exact:true}).click();await page.getByRole('button',{name:'Solo',exact:true}).click();await page.getByRole('button',{name:'Eichel-Ober',exact:true}).click();await page.getByRole('button',{name:'Gras-Ober',exact:true}).click();await expect(amount).toContainText('0,15');await page.getByRole('button',{name:'Herz-Ober',exact:true}).click();await expect(amount).toContainText('0,175');await expect(page.locator('#save')).toBeEnabled();await page.locator('#save').click();await expect(page.locator('[data-balance="0"]')).toContainText('0,575');
  const metric=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth}));expect(metric.width).toBeLessThanOrEqual(metric.viewport+2);expect(errors).toEqual([]);
  await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:info.outputPath('euro-dummy.png'),fullPage:true});
@@ -33,13 +33,13 @@ test('Klopfer und grüne Jungfrau-Porträts',async({page},info)=>{
 });
 
 // Published documentation uses the same local assets as the app shell.
-test('Handbuch 58, Dokumente und Rückweg',async({page,request})=>{
+test('Handbuch 60, Dokumente und Rückweg',async({page,request})=>{
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
- await page.goto('/nutzerhandbuch.html');await expect(page.locator('meta[name=handbook-version]')).toHaveAttribute('content','58');await expect(page.locator('header a[href="index.html"]')).toBeVisible();await expect(page.locator('header a[download]')).toHaveCount(1);
+ await page.goto('/nutzerhandbuch.html');await expect(page.locator('meta[name=handbook-version]')).toHaveAttribute('content','60');await expect(page.locator('header a[href="index.html"]')).toBeVisible();await expect(page.locator('header a[download]')).toHaveCount(1);
  for(const img of ['schafkopf-euro-52.jpg','schafkopf-euro-einstellungen-52.jpg','schafkopf-euro-ramsch-52.jpg']){const response=await request.get('/handbuch/'+img);expect(response.ok()).toBe(true)}
  await page.goto('/nutzerhandbuch.html#embedded');await expect(page.locator('header')).toBeHidden();
  for(const file of ['nutzerhandbuch.pdf','datenschutz.pdf']){const response=await request.get('/'+file);expect(response.ok()).toBe(true);expect(response.headers()['content-type']).toBe('application/pdf');expect((await response.body()).subarray(0,4).toString()).toBe('%PDF')}
- await page.goto('/datenschutz.html');await expect(page.locator('body')).toContainText('Version 58.0');expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth+2));
+ await page.goto('/datenschutz.html');await expect(page.locator('body')).toContainText('Version 60.0');expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth+2));
 });
 
 // Keep compact labels, no accidental defaults and actual SVG/embedded-image loading.

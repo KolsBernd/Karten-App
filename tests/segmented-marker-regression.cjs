@@ -1,0 +1,6 @@
+const assert=require('node:assert/strict'),fs=require('fs');const {JSDOM}=require('jsdom');
+(async()=>{const dom=new JSDOM('<div id="gameSegments"><button aria-pressed="true">A</button><button aria-pressed="false">B</button><button aria-pressed="false">C</button></div>',{runScripts:'outside-only'});
+ const w=dom.window,r=w.document.getElementById('gameSegments'),buttons=[...r.children];let width=300;
+ r.getBoundingClientRect=()=>({left:10,top:10,width,height:44});buttons.forEach((b,i)=>b.getBoundingClientRect=()=>({left:10+i*width/3,top:10,width:width/3,height:44}));
+ w.eval(fs.readFileSync('segmented-marker.js','utf8'));w.HHSegmentMarker.init();assert.equal(r.style.getPropertyValue('--marker-x'),'0px');
+ const choose=i=>buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));choose(1);choose(2);await Promise.resolve();assert.equal(r.style.getPropertyValue('--marker-x'),'200px');width=180;w.dispatchEvent(new w.Event('resize'));assert.equal(r.style.getPropertyValue('--marker-x'),'120px');assert.match(fs.readFileSync('dealer-rotation.css','utf8'),/prefers-reduced-motion:reduce[^}]+transition:none/);dom.window.close();console.log('PASS segmented marker');})().catch(e=>{console.error(e);process.exit(1)});

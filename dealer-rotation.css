@@ -1,0 +1,23 @@
+.hh-dealer-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;border-top:1px solid var(--line,#d9dce1);font-size:.875rem}
+.hh-dealer-bar[hidden]{display:none!important}.hh-dealer-status{font-weight:650;min-width:0;overflow-wrap:anywhere}
+.hh-dealer-profile-trigger{display:inline-flex!important;align-items:center;justify-content:center;position:relative;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;background:transparent!important;color:inherit!important;border:0!important;box-shadow:none!important;border-radius:50%!important;cursor:pointer}
+.hh-dealer-profile-trigger:focus-visible{outline:3px solid #aa0b24;outline-offset:3px}
+.hh-dealer-profile-action{display:grid;gap:6px;margin:12px 0 16px}
+.hh-dealer-profile-action button{width:100%;min-height:44px;margin:0}
+.hh-dealer-profile-note{font-size:.8rem;color:var(--muted,#716d77)}
+[data-dealer-player].hh-is-dealer{position:relative;overflow:visible}
+.hh-dealer-badge{display:grid;place-items:center;position:absolute;inset:-4px -4px auto auto;width:22px;height:22px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;background:#aa0b24;color:#fff;z-index:2;pointer-events:none}
+.hh-dealer-badge svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:500px){.hh-dealer-bar{padding:4px 8px;font-size:.8rem;gap:4px}.hh-dealer-badge{width:19px;height:19px}.hh-dealer-badge svg{width:13px;height:13px}}
+/* Both genuine segmented selectors retain their established native semantics. */
+:is(.game-segments,.hh-lobby-modes)[data-marker-ready=true]{position:relative;isolation:isolate}
+:is(.game-segments,.hh-lobby-modes)[data-marker-ready=true]::before{
+ content:"";position:absolute;inset:0 auto auto 0;
+ width:var(--marker-width);height:var(--marker-height);
+ transform:translate(var(--marker-x),var(--marker-y));border-radius:11px;background:#aa0b24;
+ box-shadow:0 2px 6px #0001;transition:transform 220ms ease-out,width 220ms ease-out,height 220ms ease-out;
+ pointer-events:none;z-index:0;
+}
+:is(.game-segments,.hh-lobby-modes)[data-marker-ready=true]>button{position:relative;z-index:1}
+:is(.game-segments,.hh-lobby-modes)[data-marker-ready=true]>button:is([aria-pressed=true],.active){background:transparent!important;box-shadow:none!important;color:#fff!important}
+@media(prefers-reduced-motion:reduce){:is(.game-segments,.hh-lobby-modes)[data-marker-ready=true]::before{transition:none!important}}

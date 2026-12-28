@@ -1,4 +1,4 @@
-# Kartabend 58
+# Kartabend 60
 
 Kartabend verwaltet gemeinsame Spielstände, private Räume, Kartabendanfragen, Freundschaften und Turniere. Die Oberfläche läuft als installierbare Web-App; Supabase verwaltet Anmeldung, Zugriffsschutz und gemeinsame Daten.
 
@@ -13,6 +13,12 @@ Kartabend verwaltet gemeinsame Spielstände, private Räume, Kartabendanfragen, 
 Die veröffentlichten Dateien liegen im Stammverzeichnis des GitHub-Pages-Repositories. Die öffentliche Supabase-Adresse und der Browser-Schlüssel stehen in `config.js`. Dieser Schlüssel ist kein Administratorpasswort. Server-Schlüssel, SMTP-Zugang, private Schlüssel und Datenbanksicherungen gehören niemals ins Repository.
 
 Anmeldung und Online-Räume benötigen die eingerichteten Supabase-Funktionen. Eine Kopie der HTML-Dateien ist keine eigenständige Kopie des Backends. Bestehende SQL-Dateien dokumentieren die Entwicklung; sie sind keine Einladung, alle Migrationen ungeprüft erneut in einer produktiven Datenbank auszuführen.
+
+## Änderungen in Version 60
+
+In aktiven normalen Räumen und Schafkopf (€) wird der Geber über das Spielerbild und die Schaltfläche „Als Geber auswählen“ in der Spielerstatistik gewählt. Nur die aktive Partie ist betroffen. Der Geber wechselt erst nach bestätigter Speicherung, bei Bierkopf und Schleifer abwechselnd zwischen gegenüberliegenden Teams. Rücknahme nimmt die Geberfolge zurück, eine Korrektur ist über die Statistik möglich. Bestehende numerische Spielerkennungen (auch Nachkommastellen) bleiben unverändert. Eine historische Statistik und ein Euro-Lesekonto bieten keine Geberaktion. Die beiden segmentierten Auswahlleisten, schnelle Aktualisierung und Bildschirm-Wachzeit aus V59 bleiben erhalten. Separate Turnier-Erfassung, öffentliche QR-/TV-Anzeige bleiben unverändert.
+
+App-Version 60, Offline-Cache-Revision v60-2.
 
 ## Änderungen in Version 47
 

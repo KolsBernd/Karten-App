@@ -251,6 +251,18 @@
     const players = el("div", "tt-schaf-dock-players");
     model.people.forEach((p, i) => {
       const b = face(p, i);
+      if (options.room && window.HHDealer?.validId(p.id)) {
+        const avatar = b.querySelector(".tt-schaf-avatar");
+        const trigger = el("button", "hh-dealer-profile-trigger");
+        trigger.type = "button";
+        trigger.dataset.dealerPlayer = window.HHDealer.canonicalId(p.id);
+        trigger.setAttribute(
+          "aria-label",
+          "Statistik von " + playerName(p) + " anzeigen",
+        );
+        avatar.replaceWith(trigger);
+        trigger.append(avatar);
+      }
       b.append(el("strong", "", String(model.schaf_scores[i])));
       players.append(b);
     });

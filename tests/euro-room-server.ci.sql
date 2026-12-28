@@ -22,6 +22,22 @@ insert into public.hh_rooms(id,created_by) values('10000000-0000-0000-0000-00000
 insert into public.hh_members values('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001'),('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002'),('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003'),('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003');
 insert into public.hh_states select id,'{"people":[{"id":1,"name":"Spieler 1"},{"id":2,"name":"Spieler 2"},{"id":3,"name":"Spieler 3"},{"id":4,"name":"Spieler 4"}],"sessions":[{"id":1,"gameType":"Bierkopf","current":{"scores":[0,0],"rounds":[],"closed":false}}]}'::jsonb,0 from public.hh_rooms;
 \i 49-euro-raumspiel.sql
+create or replace function public.hh_score_identity(g jsonb) returns jsonb language sql immutable set search_path='' as $function$
+select (g-'teams'-'rounds')||case when g?'rounds' then jsonb_build_object('rounds',(select coalesce(jsonb_agg(value-'teams' order by n),'[]') from jsonb_array_elements(g->'rounds') with ordinality a(value,n))) else '{}'::jsonb end
+$function$;
+\i 53-gebersystem.sql
+do $$declare old jsonb;live jsonb;marks jsonb;r uuid:='10000000-0000-0000-0000-000000000001';begin
+ select payload into old from public.hh_states where room_id=r;
+ live:=jsonb_set(old,'{people}',old->'people'||'[{"id":1798453513806.375,"name":"Synthetischer Gast"}]'::jsonb);
+ marks:='[{"at":0,"after":"","player":1798453513806.375,"seats":[1798453513806.375,2]}]';
+ live:=jsonb_set(live,'{sessions,0,current,dealerRotationV1}',marks);
+ update public.hh_states set payload=live where room_id=r;
+ assert (select payload#>'{sessions,0,current,dealerRotationV1}'=marks from public.hh_states where room_id=r);
+ assert public.hh_score_identity(live#>'{sessions,0,current}')=public.hh_score_identity(old#>'{sessions,0,current}');
+ begin update public.hh_states set payload=jsonb_set(live,'{sessions,0,teamCurrentByType}', '{"Bierkopf":{"dealerRotationV1":[{"at":0,"after":"","player":99,"seats":[99,2]}]}}') where room_id=r;raise exception 'Invalid nested mark accepted';exception when others then if sqlerrm='Invalid nested mark accepted' then raise;end if;end;
+ update public.hh_states set payload=jsonb_set(old,'{people}',live->'people') where room_id=r;
+end $$;
+
 -- Deliberately revoked synthetic account exercises the remaining read-only path.
 delete from public.hh_euro_writers where user_id='00000000-0000-0000-0000-000000000003';
 create temporary table vectors(v jsonb);
@@ -31,6 +47,10 @@ do $$declare r uuid:='10000000-0000-0000-0000-000000000001';state jsonb;before j
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
  select payload into before from public.hh_states where room_id=r;
  state:=public.hh_euro_room('activate',r,0,gen_random_uuid());sid:=state->'data'->'current'->>'id';revision:=(state->>'revision')::bigint;
+ state:=public.hh_euro_room('configure',r,revision,gen_random_uuid(),jsonb_build_object('series_id',sid,'config',public.hh_euro_defaults(),'players','[1798453513806.375,2,3,4]'::jsonb));revision:=(state->>'revision')::bigint;
+ state:=public.hh_euro_room('dealer',r,revision,gen_random_uuid(),jsonb_build_object('series_id',sid,'player',1798453513806.375));revision:=(state->>'revision')::bigint;
+ assert state->'data'->'current'->'dealerRotationV1'->0->'player'='1798453513806.375'::jsonb;
+
  body:=jsonb_build_object('series_id',sid,'input','{"game":"Solo","seat":0,"spikes":[],"result":"normal","tout":false,"light":false,"won":true,"announcement":1,"laid":0,"knockers":0,"jungfrauen":[]}'::jsonb);
  state:=public.hh_euro_room('add',r,revision,nonce,body);assert state->'data'->'current'->'totals'='[240,-80,-80,-80]'::jsonb;
  state:=public.hh_euro_room('add',r,revision,nonce,body);assert jsonb_array_length(state->'data'->'current'->'rounds')=1,'Retry duplicated hand';revision:=(state->>'revision')::bigint;
