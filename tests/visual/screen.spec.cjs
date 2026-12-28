@@ -51,3 +51,12 @@ test('V60 segmented marker and reduced-motion',async({page})=>{
  await expect.poll(()=>root.evaluate(el=>el.style.getPropertyValue('--marker-x'))).not.toBe(prior);
  expect(await root.evaluate(el=>getComputedStyle(el,'::before').transitionDuration)).toBe('0s');
 });
+
+test('V61 Plus, Bierkopf signed ranking, hidden colors and optional guest locality',async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.goto('/fixtures/lobby.html');const room=page.getByRole('button',{name:'Neuen Kartabend erstellen'});await expect(room).toBeVisible();const roomStyle=await room.evaluate(b=>{const x=getComputedStyle(b);return [x.width,x.height,x.borderRadius,x.backgroundColor,x.color,x.fontSize]});
+ await page.goto('/fixtures/v61-turnier-liste.html');const tour=page.getByRole('button',{name:'Neues Turnier erstellen'});await expect(tour).toBeVisible();expect(await tour.evaluate(b=>{const x=getComputedStyle(b);return [x.width,x.height,x.borderRadius,x.backgroundColor,x.color,x.fontSize]})).toEqual(roomStyle);
+ await page.goto('/fixtures/v61-bierkopf-rangliste.html');const table=page.locator('.tt-ranking').first();await expect(table).toBeVisible();expect(await table.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[r.children[0].textContent,r.children[4].textContent,r.children[5].textContent]))).toEqual([['1','1','+11'],['1','1','+11'],['3','0','-11'],['3','0','-11']]);await table.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('v61-rangliste.png')});
+ await page.goto('/fixtures/v61-bierkopf-settings.html');await expect(page.locator('.tt-capture-colors')).toBeHidden();await expect(page.locator('#ttGame')).toHaveValue('Bierkopf');
+ await page.goto('/fixtures/v61-bierkopf-gast.html');await expect(page.locator('#ttGuestlocality')).toBeVisible();expect(await page.locator('#ttGuestlocality').evaluate(x=>x.required)).toBe(false);await page.screenshot({path:info.outputPath('v61-gast.png')});
+});

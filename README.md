@@ -1,4 +1,4 @@
-# Kartabend 60
+# Kartabend 61
 
 Kartabend verwaltet gemeinsame Spielstände, private Räume, Kartabendanfragen, Freundschaften und Turniere. Die Oberfläche läuft als installierbare Web-App; Supabase verwaltet Anmeldung, Zugriffsschutz und gemeinsame Daten.
 
@@ -13,6 +13,10 @@ Kartabend verwaltet gemeinsame Spielstände, private Räume, Kartabendanfragen, 
 Die veröffentlichten Dateien liegen im Stammverzeichnis des GitHub-Pages-Repositories. Die öffentliche Supabase-Adresse und der Browser-Schlüssel stehen in `config.js`. Dieser Schlüssel ist kein Administratorpasswort. Server-Schlüssel, SMTP-Zugang, private Schlüssel und Datenbanksicherungen gehören niemals ins Repository.
 
 Anmeldung und Online-Räume benötigen die eingerichteten Supabase-Funktionen. Eine Kopie der HTML-Dateien ist keine eigenständige Kopie des Backends. Bestehende SQL-Dateien dokumentieren die Entwicklung; sie sind keine Einladung, alle Migrationen ungeprüft erneut in einer produktiven Datenbank auszuführen.
+
+## Änderungen in Version 61
+
+Einheitliches Plus für Raum-/Turnieranlage. Bei Bierkopf ist „Farben erfassen“ ausgeblendet. Die Einzelrangliste wertet Siege vorrangig und danach die Netto-Punktedifferenz bereits abgeschlossener Partien mit Vorzeichen (21:10 → +11 / −11 je Spieler). Die Tischübersicht bleibt gleich. Ortschaft für Bierkopf-Gäste, Profil und Erfassungs-QR freiwillig; Schafkopf bleibt unverändert. Separate Migration 54 nur für spieltypabhängige Ortsprüfung. App 61.0/Cache v61-1.
 
 ## Änderungen in Version 60
 

@@ -138,7 +138,7 @@
     return n;
   }
   function settingsCopy(s) {
-    return (s.game || 'Bierkopf') + ' \xB7 ' + s.target + ' Partien je Runde \xB7 ' + s.stages + ' Runden \xB7 ' + 'Zufällige Teams nach jeder Runde' + ' \xB7 Gewonnene Partien \u2192 erzielte Punkte';
+    return (s.game || 'Bierkopf') + ' \xB7 ' + s.target + ' Partien je Runde \xB7 ' + s.stages + ' Runden \xB7 ' + 'Zufällige Teams nach jeder Runde' + ' \xB7 '+((s.game||'Bierkopf')==='Bierkopf'?'Siege \u2192 Punktedifferenz':'Gewonnene Partien \u2192 erzielte Punkte');
   }
   /** Decode and resize locally. The server accepts only bounded PNG data, never SVG or remote URLs. */
   async function prepareLogo(file) {
@@ -347,6 +347,7 @@
       if (logoControl.busy)
         return;
       run(async () => {
+        if(ctx.ensureProfile && !await ctx.ensureProfile(game.value))return;
         const result = await rpc(existing ? 'settings' : 'create', existing?.id || null, {
           title: title.value.trim(),
           settings: {
@@ -377,7 +378,7 @@
       return;
     }
     try {
-      await ctx.openTable(table.id, active.id);
+      await ctx.openTable(table.id, active.id, active.settings?.game || 'Bierkopf');
     } catch (error) {
       if (/Zugriff|zugeteilt|Teilnehmer|nicht verfügbar/.test(error.message || '')) {
         await window.HHDialogs.notice('Tisch nicht verfügbar', error.message);
@@ -437,7 +438,7 @@
     const h = heading('Turnier');
     const b = button('+', () => {
       content().replaceChildren(heading('Neues Turnier', list), settingsForm());
-    });
+    }, 'hh-create-plus');
     b.setAttribute('aria-label', 'Neues Turnier erstellen');
     if (ctx.admin)
       h.append(b);
@@ -657,9 +658,9 @@
             x.against += Number(g.scores[1 - side]);
           }
         }
-    const compare = (a, b) => b.wins - a.wins || b.points - a.points;
+    const compare = (a, b) => b.wins - a.wins || (b.points-b.against)-(a.points-a.against);
     const rank = rows => {
-      rows.sort(compare);
+      rows.sort((a,b)=>compare(a,b)||String(a.id).localeCompare(String(b.id)));
       let previous;
       for (let i = 0; i < rows.length; i++) {
         rows[i].rank = previous && compare(previous, rows[i]) === 0 ? previous.rank : i + 1;
@@ -675,6 +676,7 @@
   function rankingTable(title, rows) {
     const panel = el('div', 'panel');
     panel.append(el('h3', '', title));
+    if(active.settings.game!=='Schafkopf')panel.append(el('p','small muted','Siege zuerst · bei Gleichstand entscheidet die Punktedifferenz.'));
     const wrap = el('div', 'tt-table-wrap'), table = el('table', 'tt-ranking'), head = el('thead'), tr = el('tr');
     for (const text of [
         'Platz',
@@ -683,7 +685,7 @@
         'Partien',
         'Siege',
         'Differenz',
-        'Punkte'
+        active.settings.game==='Schafkopf'?'Punkte':'Erzielte Punkte'
       ])
       tr.append(el('th', '', text));
     head.append(tr);
@@ -694,7 +696,7 @@
       row.append(el('td', '', String(x.rank)), el('td', '', x.ids.map(id => active.people.find(p => p.user_id === id)?.start_no || '\u2013').join(' / ')));
       const names = el('td');
       names.append(x.ids.length === 2 ? teamPeople(x.ids) : people(x.ids));
-      row.append(names, el('td', '', String(x.games)), el('td', '', String(x.wins)), el('td', '', String(x.points - x.against)), el('td', '', String(x.points)));
+      row.append(names, el('td', '', String(x.games)), el('td', '', String(x.wins)), el('td', '', (active.settings.game!=='Schafkopf'&&x.points-x.against>0?'+':'')+String(x.points - x.against)), el('td', '', String(x.points)));
       body.append(row);
     }
     table.append(body);
@@ -907,7 +909,7 @@
   async function guests() {
     editorOpen = true;
     const root = content();
-    const tournamentId = active.id;
+    const tournamentId = active.id,bierkopf=(active.settings.game||'Bierkopf')==='Bierkopf';
     root.replaceChildren(heading('Turniergäste', () => open(tournamentId)));
     const form = el('form', 'panel tt-settings');
     form.append(el('h3', '', 'Gast hinzufügen'));
@@ -931,19 +933,19 @@
       ]) {
       const input = el('input');
       input.id = 'ttGuest' + id;
-      input.required = true;
+      input.required = id!=='locality'||!bierkopf;
       input.maxLength = max;
-      field(form, label, input);
+      field(form, id==='locality'&&bierkopf?label+' (optional)':label, input);
       inputs[id] = input;
     }
-    form.append(el('p', 'small muted', 'Gäste haben kein Benutzerkonto. Name und Ort können nach dem Anlegen nicht umbenannt werden. Bitte die Person über die Erfassung informieren.'));
+    form.append(el('p', 'small muted', 'Gäste haben kein Benutzerkonto. '+(bierkopf?'Der Ort ist bei Bierkopf freiwillig. ':'')+'Name und Ort können nach dem Anlegen nicht umbenannt werden. Bitte die Person über die Erfassung informieren.'));
     const add = el('button', 'primary', 'Gast anlegen');
     add.type = 'submit';
     form.append(add);
     form.onsubmit = e => {
       e.preventDefault();
       run(async () => {
-        await guestRpc('create', null, Object.fromEntries(Object.entries(inputs).map(([k, v]) => [
+        await guestRpc('create', tournamentId, Object.fromEntries(Object.entries(inputs).map(([k, v]) => [
           k,
           v.value.trim()
         ])));
@@ -954,7 +956,7 @@
     const items = await guestRpc('list');
     for (const p of items) {
       const row = el('div', 'panel hh-social-row');
-      row.append(el('span', '', p.first + ' ' + p.last + ' \xB7 ' + p.locality));
+      row.append(el('span', '', p.first + ' ' + p.last + (p.locality?' \xB7 '+p.locality:'')));
       row.append(button('Gast löschen', async () => {
         if (await ctx.confirm('Gast löschen?', p.first + ' ' + p.last + ' aus der Auswahl entfernen? Vorbereitete Tischplätze werden frei; gespielte Ergebnisse bleiben erhalten.', 'Ja')) {
           await guestRpc('delete', p.id);
@@ -1015,7 +1017,7 @@
       d.id = 'hhTableCaptureDialog';
       document.body.append(d);
     }
-    d.replaceChildren(el('h2', '', 'Erfassung \xB7 Tisch ' + table.table_no), el('p', 'small muted', 'Dieser QR-Code erlaubt nach Eingabe von Vorname, Nachname und Ortschaft das Eintragen und Zurücknehmen von Ergebnissen an diesem Tisch. Er gilt nur für diese Turnierrunde, längstens 24 Stunden. Nur an den vorgesehenen Erfasser weitergeben. Erneutes Erstellen ersetzt den bisherigen Erfassungscode und beendet seine Gastzugänge.'));
+    d.replaceChildren(el('h2', '', 'Erfassung \xB7 Tisch ' + table.table_no), el('p', 'small muted', 'Dieser QR-Code erlaubt nach Eingabe von Vorname, Nachname'+((active.settings.game||'Bierkopf')==='Bierkopf'?' (Ortschaft freiwillig)':' und Ortschaft')+' das Eintragen und Zurücknehmen von Ergebnissen an diesem Tisch. Er gilt nur für diese Turnierrunde, längstens 24 Stunden. Nur an den vorgesehenen Erfasser weitergeben. Erneutes Erstellen ersetzt den bisherigen Erfassungscode und beendet seine Gastzugänge.'));
     const create = button('Erfassungscode erstellen', async () => {
       create.disabled = true;
       try {
@@ -1027,7 +1029,8 @@
         const url = new URL('erfassen.html', location.href);
         url.hash = new URLSearchParams({
           tisch: r.data.table_id,
-          code: r.data.token
+          code: r.data.token,
+          spiel: active.settings.game || 'Bierkopf'
         });
         const qr = qrcode(0, 'M');
         qr.addData(url.href, 'Byte');
@@ -1262,7 +1265,7 @@
     for (const t of rows) {
       const card = button('', async () => {
         if (t.status === 'running')
-          await ctx.openTable(t.table_id, t.id);
+          await ctx.openTable(t.table_id, t.id, t.settings?.game || 'Bierkopf');
         else {
           archive = true;
           ctx.setPage('tournaments');
@@ -1314,8 +1317,6 @@
       nav.classList.toggle('hide', !allowed);
       $('hhLobbyNav').classList.toggle('tt-has-access', allowed);
       nav.onclick = () => run(async () => {
-        if (ctx.ensureProfile && !await ctx.ensureProfile())
-          return;
         ctx.setPage('tournaments');
         if (!editorOpen)
           await list();
