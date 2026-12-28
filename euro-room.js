@@ -143,6 +143,7 @@
       loading = false,
       sequence = 0,
       timer = null,
+      lastRead = 0, failures = 0, backoffUntil = 0,
       notice = "",
       input = defaultInput(),
       uncertain = null,
@@ -1067,6 +1068,8 @@
       const wasUncertain = !!uncertain;
       if (!response || typeof response !== "object")
         throw Error("Euro-Spielstand konnte nicht gelesen werden.");
+      // A late pre-write read must not undo the newer mutation response.
+      if (Number.isSafeInteger(response.revision) && response.revision < revision) return;
       canWrite = response.can_write === true;
       ended = response.ended === true;
       const changed = previousWrite !== canWrite || previousEnded !== ended;
@@ -1106,6 +1109,7 @@
     async function load(full = false) {
       if (!target || loading) return;
       loading = true;
+      lastRead = Date.now();
       const room = target,
         stamp = sequence;
       try {
@@ -1118,6 +1122,8 @@
           });
         if (error) throw error;
         if (target === room && sequence === stamp) {
+          if (Number.isSafeInteger(data?.revision) && data.revision < revision) return;
+          failures = 0; backoffUntil = 0;
           accept(data);
           if (
             uncertain &&
@@ -1130,8 +1136,11 @@
             render();
           }
         }
+      } catch (error) {
+        if (target === room && sequence === stamp) backoffUntil = Date.now() + Math.min(30000, 3000 * 2 ** failures++);
+        throw error;
       } finally {
-        loading = false;
+        if (target === room && sequence === stamp) loading = false;
       }
     }
     // A confirmation applies to the displayed revision, never to a newer hand
@@ -1237,6 +1246,7 @@
       uncertain = null;
       busy = false;
       loading = false;
+      lastRead = 0; failures = 0; backoffUntil = 0;
       clearInterval(timer);
       timer = null;
       if (settings.open) settings.close();
@@ -1254,13 +1264,14 @@
       await load(true);
       if (target === id && sequence === stamp)
         timer = setInterval(() => {
-          if (!document.hidden && !busy)
+          const now = Date.now();
+          if (!document.hidden && !busy && navigator.onLine !== false && ['play','ranks','history'].includes(c.view()) && now >= backoffUntil && now - lastRead >= (model?.active ? 3000 : 6000))
             load().catch((error) => {
               notice = "Euro-Spielstand ist gerade nicht erreichbar.";
               render();
               c.fail(error);
             });
-        }, 6000);
+        }, 3000);
     }
     function sync() {
       const room = c.room();

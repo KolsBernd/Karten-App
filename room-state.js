@@ -4,6 +4,48 @@
 (() => {
   'use strict';
   function create(c) {
+    // Realtime is a hint, not the authoritative state; a bounded visible
+    // polling fallback catches missed messages and initial subscribe races.
+    let sync = null, roomGeneration = 0;
+    const valid = run => run && sync === run && c.room === run.id && c.user?.id === run.user;
+    function stopSync() {
+      roomGeneration++;
+      if (sync) clearInterval(sync.timer);
+      sync = null;
+    }
+    async function refreshLive(run = sync, reveal = false) {
+      if (!valid(run) || document.hidden || navigator.onLine === false) return;
+      if (reveal) run.reveal = true;
+      if (c.pending || c.dirty || run.reading) { run.queued = true; return; }
+      run.queued = false;
+      run.reading = true;
+      run.lastRead = Date.now();
+      try {
+        const fresh = await fetchState(run.id);
+        if (!valid(run)) return;
+        // A write may have begun while the read was in flight.
+        if (c.pending || c.dirty) { run.queued = true; return; }
+        const revision = Number(fresh.revision);
+        run.failures = 0; run.backoffUntil = 0;
+        if (Number.isSafeInteger(revision) && (revision > c.rev || run.reconcile && revision === c.rev)) {
+          adopt(fresh.payload);
+          c.rev = revision;
+          c.committed = structuredClone(fresh.payload);
+          run.reconcile = false;
+          c.status('Live aktualisiert · Revision ' + c.rev);
+        }
+        if (run.reveal && Number.isSafeInteger(revision) && revision >= c.rev) { run.reveal = false; c.gate(false); }
+      } catch (e) {
+        run.failures = (run.failures || 0) + 1;
+        run.backoffUntil = Date.now() + Math.min(30000, 4000 * 2 ** (run.failures - 1));
+        if (valid(run) && !c.pending && !c.dirty)
+          c.status('Live-Verbindung unterbrochen – neuer Versuch folgt.', true);
+      } finally {
+        run.reading = false;
+        if (valid(run) && run.queued && !c.pending && !c.dirty && !document.hidden && Date.now() >= (run.backoffUntil || 0))
+          queueMicrotask(() => refreshLive(run));
+      }
+    }
     function adopt(value) {
       if (!value || !Array.isArray(value.people) || !Array.isArray(value.sessions) || !value.sessions.length)
         throw Error('Ungültiger Online-Datensatz');
@@ -30,21 +72,25 @@
       if (selected?.is_member === false)
         throw Error('Bitte dem Kartabend zuerst per Einladung oder bestätigter Anfrage beitreten.');
       clearInterval(c.lobbyTimer);
-      await c.client.rpc('hh_leave_lobby', { p_session: c.presenceSession });
       stopPresence();
+      const enteringUser = c.user?.id, enteringGeneration = roomGeneration;
+      const stillEntering = () => c.user?.id === enteringUser && roomGeneration === enteringGeneration;
+      c.gate(true);
+      await c.client.rpc('hh_leave_lobby', { p_session: c.presenceSession });
+      if (!stillEntering()) return;
       if (c.realtime) {
-        await c.client.removeChannel(c.realtime);
+        const channel = c.realtime;
         c.realtime = null;
+        await c.client.removeChannel(channel);
+        if (!stillEntering()) return;
       }
       c.room = null;
       c.rev = null;
-      c.gate(true);
       c.setupState();
-      const enteringUser = c.user?.id;
       const st = await fetchState(id);
+      if (!stillEntering()) return;
       await c.ensureSharingChoice('room', id);
-      if (c.user?.id !== enteringUser)
-        return;
+      if (!stillEntering()) return;
       c.room = id;
       c.admin = c.rooms.find(r => r.id === id)?.created_by === c.user.id;
       localStorage.setItem('hh_last_room', id);
@@ -58,30 +104,28 @@
       c.status('Verbunden \xB7 Revision ' + c.rev);
       heartbeat();
       c.presenceTimer = setInterval(heartbeat, 25000);
+      const run = sync = {id, user: enteringUser, reading:false, queued:false, timer:null, healthy:false,lastRead:0,backoffUntil:0,failures:0};
       c.realtime = c.client.channel('hh-' + id).on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'hh_states',
-        filter: 'room_id=eq.' + id
-      }, async event => {
-        if (c.room !== id || Number(event.new.revision) <= c.rev)
-          return;
-        if (c.pending || c.dirty) {
-          c.status('Neue Änderungen vorhanden \u2013 Synchronisierung läuft \u2026');
-          return;
+        event: 'UPDATE', schema: 'public', table: 'hh_states', filter: 'room_id=eq.' + id
+      }, event => {
+        if (!valid(run) || Number(event.new?.revision) <= c.rev) return;
+        void refreshLive(run);
+      }).subscribe(status => {
+        if (!valid(run)) return;
+        if (status === 'SUBSCRIBED') { run.healthy = true; void refreshLive(run); }
+        if (['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)) {
+          run.healthy = false;
+          if (Date.now() >= run.backoffUntil) void refreshLive(run);
         }
-        try {
-          const fresh = await fetchState();
-          if (Number(fresh.revision) > c.rev) {
-            c.rev = Number(fresh.revision);
-            c.committed = structuredClone(fresh.payload);
-            adopt(fresh.payload);
-            c.status('Live aktualisiert \xB7 Revision ' + c.rev);
-          }
-        } catch (e) {
-          c.fail(e);
-        }
-      }).subscribe();
+      });
+      run.timer = setInterval(() => {
+        if (!valid(run)) { clearInterval(run.timer); return; }
+        if (document.hidden || navigator.onLine === false || c.scoreVisible?.() === false) return;
+        const now = Date.now(), period = run.healthy ? 20000 : 4000;
+        if (now >= run.backoffUntil && now - run.lastRead >= period) void refreshLive(run);
+      }, 4000);
+      // Also refresh immediately: updates between initial fetch and subscribe are possible.
+      void refreshLive(run);
     }
     async function flush() {
       if (c.pending || !c.dirty || !c.room)
@@ -89,48 +133,76 @@
       c.pending = true;
       c.dirty = false;
       const payload = c.snapshot();
-      const expected = c.rev;
+      const expected = c.rev, id = c.room, owner = c.user?.id;
+      const same = () => c.room === id && c.user?.id === owner;
       c.status('Speichere \u2026');
       try {
         const {
           data: next,
           error
         } = await c.client.rpc('hh_update_state', {
-          p_room: c.room,
+          p_room: id,
           p_revision: expected,
           p_payload: payload
         });
         if (error)
           throw error;
-        c.rev = Number(next);
-        const confirmed = await fetchState();
-        if (Number(confirmed.revision) >= c.rev) {
-          c.rev = Number(confirmed.revision);
-          c.committed = structuredClone(confirmed.payload);
-          if (!c.dirty)
-            adopt(confirmed.payload);
-        }
-        c.status('Gespeichert \xB7 Revision ' + c.rev);
+        if (!same()) return;
+        const nextRevision = Number(next);
+        if (!Number.isSafeInteger(nextRevision) || nextRevision <= expected)
+          throw Error('Speicherbestätigung hat keine gültige Revision.');
+        c.rev = nextRevision;
+        c.committed = structuredClone(payload);
+        // The RPC returned the committed revision: do not report the write
+        // as failed or retry it if only the follow-up read is unavailable.
+        let aligned = false;
+        try {
+          const confirmed = await fetchState(id);
+          if (!same()) return;
+          const got = Number(confirmed.revision);
+          if (Number.isSafeInteger(got) && got >= c.rev) {
+            // A second local draft is still based on our own committed revision.
+            // If another player already committed a newer revision, let the
+            // existing optimistic conflict path protect their changes.
+            if (!(c.dirty && got > nextRevision)) {
+              c.rev = got;
+              c.committed = structuredClone(confirmed.payload);
+              if (!c.dirty) adopt(confirmed.payload);
+              aligned = true;
+            }
+          }
+        } catch { /* Reconcile with the next authorized read. */ }
+        if (!same()) return;
+        if (!aligned && sync) { sync.reconcile = true; sync.queued = true; }
+        c.status((aligned ? 'Gespeichert' : 'Gespeichert – Abgleich folgt') + ' · Revision ' + c.rev);
         if (c.dirty)
           queueMicrotask(flush);
       } catch (e) {
+        if (!same()) return;
         c.dirty = false;
         c.exportConflict(payload);
         try {
-          const fresh = await fetchState();
-          c.rev = Number(fresh.revision);
+          const fresh = await fetchState(id);
+          if (!same()) return;
+          const serverRevision = Number(fresh.revision);
+          if (!Number.isSafeInteger(serverRevision) || serverRevision < c.rev)
+            throw Error('Serverstand konnte nicht zuverlässig abgeglichen werden.');
+          c.rev = serverRevision;
           c.committed = structuredClone(fresh.payload);
           adopt(fresh.payload);
         } catch (loadErr) {
+          if (!same()) return;
           c.fail(loadErr);
           c.gate(true);
         }
         alert('Online-Speicherung fehlgeschlagen. Deine Änderungen wurden als JSON-Datei gesichert. Die aktuelle Serverversion wird angezeigt. Ursache: ' + (e.message || e));
         c.fail(e);
       } finally {
-        c.pending = false;
-        if (c.dirty)
-          queueMicrotask(flush);
+        if (same()) {
+          c.pending = false;
+          if (c.dirty) queueMicrotask(flush);
+          else if (sync?.queued) queueMicrotask(() => refreshLive());
+        }
       }
     }
     async function heartbeat() {
@@ -186,6 +258,7 @@
       }
     }
     function stopPresence() {
+      stopSync();
       clearInterval(c.presenceTimer);
       c.presenceTimer = null;
       c.roomMembers = [];
@@ -194,6 +267,8 @@
     return {
       adopt,
       fetchState,
+      refreshLive,
+      reconnect: () => refreshLive(sync, true),
       loadRoom,
       flush,
       heartbeat,

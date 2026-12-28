@@ -3,7 +3,7 @@
 (function () {
  'use strict';
  var byId=function(id){return document.getElementById(id)},params=new URLSearchParams(location.hash.slice(1)),session=params.get('session'),token=params.get('code');
- var busy=false,timer,ended=false,lastSuccess=0,expires=0,generation=0;
+ var busy=false,timer,ended=false,lastSuccess=0,expires=0,generation=0,failures=0,nextRead=0;
  var list=function(value){return Array.isArray(value)?value:[]},last=function(value){var rows=list(value);return rows[rows.length-1]},find=function(rows,id){return list(rows).find(function(p){return p.id===id})||{}};
  var client=window.supabase.createClient(window.HH_CONFIG.supabaseUrl,window.HH_CONFIG.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
  function end(){ended=true;clearInterval(timer);byId('scores').replaceChildren();byId('scores').hidden=true;byId('status').textContent='Die TV-Freigabe wurde beendet oder ist abgelaufen. Zum Fernseh-Vollbild bitte die TV-Fernbedienung verwenden.';document.body.classList.add('ended')}
@@ -15,10 +15,10 @@
   }lastSuccess=Date.now();byId('scores').hidden=false;
  }
  function unavailable(){byId('status').textContent='Verbindung unterbrochen – neuer Versuch folgt.';if(lastSuccess&&Date.now()-lastSuccess>30000){byId('scores').replaceChildren();byId('scores').hidden=true}}
- async function load(){if(ended||busy)return;if(expires&&Date.now()>=expires){end();return}busy=true;var run=generation;try{var result=await client.rpc('hh_tv_read',{p_session:session,p_token:token});if(run!==generation)return;if(result.error){if(['P0001','22P02','42501'].includes(result.error.code))end();else unavailable();return}render(result.data)}catch(error){unavailable()}finally{if(run===generation)busy=false}}
+ async function load(force){if(ended||busy)return;if(expires&&Date.now()>=expires){end();return}if(!force&&Date.now()<nextRead)return;busy=true;var run=generation;try{var result=await client.rpc('hh_tv_read',{p_session:session,p_token:token});if(run!==generation)return;if(result.error){if(['P0001','22P02','42501'].includes(result.error.code))end();else {nextRead=Date.now()+Math.min(30000,3000*Math.pow(2,failures++));unavailable()}return}render(result.data);failures=0;nextRead=0}catch(error){if(run===generation){nextRead=Date.now()+Math.min(30000,3000*Math.pow(2,failures++));unavailable()}}finally{if(run===generation)busy=false}}
  byId('fullscreen').onclick=async function(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(error){byId('status').textContent='Vollbild bitte über das TV-Browsermenü auswählen.'}};
  function valid(id,secret){return /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id||'')&&/^[a-f0-9]{64}$/.test(secret||'')}
- function start(id,secret){if(!valid(id,secret))return false;generation++;clearInterval(timer);session=id;token=secret;busy=false;ended=false;expires=0;lastSuccess=0;byId('scores').replaceChildren();byId('scores').hidden=true;document.body.classList.remove('ended');timer=setInterval(load,3000);load();return true}
- window.HHTVReceiver={start};if(location.pathname.endsWith('/cast-receiver.html'))return;
- if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(session||'')||!/^[a-f0-9]{64}$/.test(token||'')){end();return}timer=setInterval(load,3000);window.addEventListener('online',load);load();
+ function start(id,secret){if(!valid(id,secret))return false;generation++;clearInterval(timer);session=id;token=secret;busy=false;ended=false;expires=0;lastSuccess=0;failures=0;nextRead=0;byId('scores').replaceChildren();byId('scores').hidden=true;document.body.classList.remove('ended');timer=setInterval(load,3000);load();return true}
+ window.HHTVReceiver={start};document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});window.addEventListener('online',function(){load(true)});if(location.pathname.endsWith('/cast-receiver.html'))return;
+ if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(session||'')||!/^[a-f0-9]{64}$/.test(token||'')){end();return}timer=setInterval(load,3000);load();
 })();
