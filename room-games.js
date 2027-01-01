@@ -5,7 +5,8 @@
   const TYPES = [
       '21 rückwärts',
       'Schafkopf',
-      'Krawallo'
+      'Krawallo',
+      'Schnauz'
     ], SUITS = [
       'Eichel',
       'Gras',
@@ -68,6 +69,7 @@
     return record.rounds.map((round, i) => ({...record, id: String(record.id) + ':' + i, date: round.date || record.date, rounds: [round]}));
   }
   function statistics(record) {
+    if (record.gameType === 'Schnauz') return window.HHSchnauz.statistics(record);
     if (record.gameType === 'Krawallo') return window.HHKrawallo.statistics(record);
     if (record.gameType === '21 rückwärts') {
       const scores = backwards(record.players, record.rounds), best = Math.min(...scores.map(p => p.points));
@@ -92,6 +94,7 @@
     let archiveRecords = [], archivePeople = [], archiveElement = null;
     let draftKey = '', suit = 'Eichel', choices = new Map(), busy = false, schafMounted = false, settingsDraft = null, settingsKey = '';
     const krawallo = window.HHKrawallo.create({...c,requireWrite,finish,newGame,undo,history});
+    const schnauz = window.HHSchnauz?.create({...c,requireWrite,finish,newGame,undo,roster});
     const root = el('section', 'hide');
     root.id = 'hhExtraGame';
     document.getElementById('play').before(root);
@@ -115,10 +118,10 @@
       a.extraGames ??= {};
       return a.extraGames[kind] ??= {
         id: Date.now(),
-        players: c.people().filter(p => !p.deleted).slice(0, ['Schafkopf','Krawallo'].includes(kind) ? 4 : 8).map(p => p.id),
+        players: c.people().filter(p => !p.deleted).slice(0, ['Schafkopf','Krawallo'].includes(kind) ? 4 : kind==='Schnauz'?9:8).map(p => p.id),
         rounds: [],
         closed: false,
-        settings: structuredClone(a.schafSettings || defaultSettings())
+        ...(kind==='Schnauz'?{gameType:'Schnauz',settings:{type:'Schnauz'}}:{settings:structuredClone(a.schafSettings || defaultSettings())})
       };
     }
     function button(text, action, cls = 'ghost') {
@@ -144,6 +147,7 @@
       const area = el('div', (embedded ? '' : 'panel ') + 'extra-roster');
       area.append(el('h2', '', 'Spieler auswählen'));
       if (st.closed) area.append(el('p', 'small muted', 'Nach Neue Partie kannst du die Spielerauswahl ändern.'));
+      if(c.type()==='Schnauz')area.append(el('p','small muted','Drei bis neun Spieler · Die Auswahlreihenfolge entspricht der Sitzreihenfolge im Uhrzeigersinn. Zum Ändern ab- und erneut anwählen.'));
       for (const p of c.people().filter(p => !p.deleted)) {
         const b = button('', () => {
           requireWrite();
@@ -153,9 +157,9 @@
             ...st.players,
             p.id
           ];
-          if (st.players.length > (c.type() === 'Schafkopf' ? 4 : 32)) {
+          if (st.players.length > (c.type() === 'Schafkopf' ? 4 : c.type()==='Schnauz'?9:32)) {
             st.players.pop();
-            throw Error('Für Schafkopf genau vier Spieler wählen.');
+            throw Error(c.type()==='Schnauz'?'Für Schnauz höchstens neun Spieler auswählen.':'Für Schafkopf genau vier Spieler wählen.');
           }
           c.save();
         });
@@ -163,6 +167,7 @@
         b.className = 'hh-avatar-choice extra-player-choice';
         b.setAttribute('aria-pressed', String(st.players.includes(p.id)));
         b.innerHTML = c.selection(p);
+        if(c.type()==='Schnauz'&&st.players.includes(p.id))b.append(el('small','snz-seat-number','Platz '+(st.players.indexOf(p.id)+1)));
         area.append(b);
       }
       return area;
@@ -217,7 +222,7 @@
         players: st.players.filter(id => c.people().some(p => p.id === id && !p.deleted)),
         rounds: [],
         closed: false,
-        settings: structuredClone(c.session().schafSettings || defaultSettings())
+        ...(c.type()==='Schnauz'?{gameType:'Schnauz',settings:{type:'Schnauz'}}:{settings:structuredClone(c.session().schafSettings || defaultSettings())})
       };
       c.save();
     }
@@ -513,11 +518,11 @@
           for (const p of statistics(g)) {
             const row = el('div', 'entry');
             row.innerHTML = c.avatar(p.id, true);
-            row.append(el('span', '', c.name(p.id) + (p.won ? ' \xB7 Gewonnen' : '')), el('strong', '', g.gameType === '21 rückwärts' ? 21 - p.points + ' Restpunkte' : p.points + ' Punkte'));
+            row.append(el('span', '', c.name(p.id) + (p.won ? ' \xB7 Gewonnen' : '')), el('strong', '', g.gameType === 'Schnauz' ? (p.won?'Sieger':'Ausgeschieden') : g.gameType === '21 rückwärts' ? 21 - p.points + ' Restpunkte' : p.points + ' Punkte'));
             item.append(row);
           }
           for (const [i, r] of g.rounds.entries())
-            item.append(el('p', 'small muted', i + 1 + '. ' + (r.suit || r.variant) + ' \xB7 ' + r.results.map(p => c.name(p.id) + ': ' + p.points).join(' \xB7 ') + ' \xB7 ' + (r.actor_name || '') + ' \xB7 ' + (r.duration_seconds || 0) + ' Sek.'));
+            if(g.gameType==='Schnauz')item.append(el('p','small muted',(i+1)+'. Verlust: '+r.losers.map(c.name).join(' · ')+' · '+r.results.map(p=>c.name(p.id)+': '+window.HHSchnauz.status(p.points)).join(' · ')));else item.append(el('p', 'small muted', i + 1 + '. ' + (r.suit || r.variant) + ' \xB7 ' + r.results.map(p => c.name(p.id) + ': ' + p.points).join(' \xB7 ') + ' \xB7 ' + (r.actor_name || '') + ' \xB7 ' + (r.duration_seconds || 0) + ' Sek.'));
           box.append(item);
         }
     }
@@ -546,6 +551,8 @@
           krawallo.render(st, root);
         else if (kind === '21 rückwärts')
           backwardUI(st);
+        else if(kind==='Schnauz')
+          schnauz.render(st,root);
         else
           schafUI(st);
       }
@@ -565,6 +572,7 @@
       clear() {
         draftKey = '';
         krawallo.clear();
+        schnauz?.clear();
         choices.clear();
         document.getElementById('hhBackwardResult')?.close();
       }

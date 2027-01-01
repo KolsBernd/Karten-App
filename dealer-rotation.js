@@ -39,10 +39,26 @@
   }
   function current(sheet, order) {
     const m = applicable(sheet, order).at(-1);
+    if(sheet?.gameType==='Schnauz'){
+      if(!validOrder(order))return null;
+      let dealer=m?.player??order[0];
+      // Advance after each recorded loss-round, skipping eliminated players.
+      for(let i=m?.at??0;i<entries(sheet).length;i++){
+        const result=entries(sheet)[i].results||[];
+        if(!result.some(p=>p.points>=0))return null;
+        const at=order.indexOf(dealer);
+        for(let j=1;j<=order.length;j++){
+          const candidate=order[(at+j)%order.length];
+          if(result.some(p=>p.id===candidate&&p.points>=0)){dealer=candidate;break}
+        }
+      }
+      return dealer;
+    }
     return m ? order[(order.indexOf(m.player) + entries(sheet).length - m.at) % order.length] : null;
   }
   function nextMarks(sheet, order, player) {
     if (!validOrder(order) || !order.includes(player) || sheet?.closed) throw Error('Bitte einen aktiven Spieler als Geber auswählen.');
+    if(sheet?.gameType==='Schnauz'&&entries(sheet).at(-1)?.results?.some(p=>p.id===player&&p.points<0))throw Error('Ausgeschiedene Spieler können nicht mehr geben.');
     const at = entries(sheet).length, after = afterToken(entries(sheet), at);
     if (after === null) throw Error('Dieser alte Spielstand hat keine eindeutige Rundendatierung. Bitte die nächste Runde zuerst speichern.');
     // Prune superseded and undone anchors. An undo below a correction selects

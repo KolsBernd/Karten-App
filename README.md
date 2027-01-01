@@ -1,4 +1,4 @@
-# Kartabend 61
+# Kartabend 62
 
 Kartabend verwaltet gemeinsame Spielstände, private Räume, Kartabendanfragen, Freundschaften und Turniere. Die Oberfläche läuft als installierbare Web-App; Supabase verwaltet Anmeldung, Zugriffsschutz und gemeinsame Daten.
 
@@ -13,6 +13,10 @@ Kartabend verwaltet gemeinsame Spielstände, private Räume, Kartabendanfragen, 
 Die veröffentlichten Dateien liegen im Stammverzeichnis des GitHub-Pages-Repositories. Die öffentliche Supabase-Adresse und der Browser-Schlüssel stehen in `config.js`. Dieser Schlüssel ist kein Administratorpasswort. Server-Schlüssel, SMTP-Zugang, private Schlüssel und Datenbanksicherungen gehören niemals ins Repository.
 
 Anmeldung und Online-Räume benötigen die eingerichteten Supabase-Funktionen. Eine Kopie der HTML-Dateien ist keine eigenständige Kopie des Backends. Bestehende SQL-Dateien dokumentieren die Entwicklung; sie sind keine Einladung, alle Migrationen ungeprüft erneut in einer produktiven Datenbank auszuführen.
+
+## Änderungen in Version 62
+
+Schnauz steht in normalen Kartabend-Räumen zur manuellen Erfassung realer Spiele für 3–9 Spieler bereit. Drei Leben, Schwimmen, Ausscheiden, Mehrfachauswahl der Verlierer und Geberrotation werden synchronisiert; der Sieger erscheint in Historie und Rangliste. Die App spielt keine Karten und bestimmt keine Verlierer. Migration 55 erforderlich; App 62.0/Cache v62-1. Bestehende Tabs bitte neu laden.
 
 ## Änderungen in Version 61
 

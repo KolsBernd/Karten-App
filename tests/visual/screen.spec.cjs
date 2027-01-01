@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-for(const name of ['login','registration','lobby','settings','profile','request-form','geber-bierkopf','game-bierkopf','game-schleifer','game-schniffelkopf','game-klopfer','game-backwards','game-schafkopf','game-krawallo','krawallo-teams','schafkopf-settings'])test(name,async({page},info)=>{
+for(const name of ['login','registration','lobby','settings','profile','request-form','geber-bierkopf','game-bierkopf','game-schleifer','game-schniffelkopf','game-klopfer','game-backwards','game-schafkopf','game-krawallo','game-schnauz','krawallo-teams','schafkopf-settings'])test(name,async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.goto('/fixtures/'+name+'.html');await page.evaluate(()=>document.fonts.ready);
@@ -17,6 +17,7 @@ for(const name of ['login','registration','lobby','settings','profile','request-
  });
  await info.attach('geometry',{body:JSON.stringify(metrics,null,2),contentType:'application/json'});
  if(name==='krawallo-teams')expect(await page.locator('.kw-roster .extra-player-choice').evaluateAll(buttons=>buttons.every(b=>{const r=b.getBoundingClientRect(),f=b.querySelector('.hh-selection-face').getBoundingClientRect();return f.left>=r.left-1&&f.right<=r.right+1&&f.width>=55&&f.height>=55}))).toBe(true);
+ if(name==='game-schnauz'){await expect(page.locator('.snz-player')).toHaveCount(6);await expect(page.locator('.snz-swimmer')).not.toHaveCount(0);expect(await page.locator('.snz-player').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44))).toBe(true)}
  if(name==='game-krawallo')expect(await page.locator('.kw-person').evaluateAll(people=>people.every(p=>{const r=p.getBoundingClientRect(),a=p.querySelector('.avatar-action').getBoundingClientRect();return a.left>=r.left-1&&a.right<=r.right+1&&a.width>=35&&a.height>=35}))).toBe(true);
  expect(errors).toEqual([]);expect(metrics.docWidth).toBeLessThanOrEqual(metrics.width+2);expect(metrics.controls).toEqual([]);
  if(['game-bierkopf','game-schleifer'].includes(name))for(let i=1;i<metrics.stack.length;i++)expect(metrics.stack[i].top).toBeGreaterThanOrEqual(metrics.stack[i-1].bottom-1);

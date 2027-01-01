@@ -1,0 +1,37 @@
+/* Shared Kartabend CI: compact manual life recording; no nested scroll areas. */
+.schnauz-panel{min-width:0}
+.schnauz-panel h3{margin:12px 0 4px}
+.snz-players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 8px}
+.snz-player{display:grid;grid-template-columns:32px minmax(0,1fr) 18px;grid-template-areas:'face name pick' 'face life pick';gap:4px 7px;align-items:center;text-align:left;min-width:0;min-height:60px;padding:8px;white-space:normal;border:2px solid var(--line);border-radius:12px;box-sizing:border-box}
+.snz-player[aria-pressed=true]{border-color:#AA0B24;background:#AA0B24;color:#fff}
+.snz-player[aria-pressed=true] .snz-pick{visibility:visible}
+.snz-player:disabled{opacity:.55}
+.snz-face{grid-area:face;pointer-events:none}
+.snz-face .hh-selection-face{width:32px!important;height:32px!important;min-width:0!important;display:inline-grid!important;place-items:center;overflow:hidden}.snz-face .hh-selection-face img{width:100%;height:100%;object-fit:cover}
+.snz-name{grid-area:name;overflow-wrap:anywhere;font-weight:700;font-size:.88rem;line-height:1.15;min-width:0}
+.snz-pick{grid-area:pick;font-size:1.05rem;visibility:hidden}
+.schnauz-life{grid-area:life;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:.72rem;line-height:1.25;min-width:0;white-space:normal}
+.snz-dots{display:inline-flex;gap:3px;white-space:nowrap;align-items:center}
+.snz-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}
+.snz-dot.filled{background:currentColor}
+.snz-buoy{display:inline-block;width:17px;height:17px;border-radius:50%;border:4px solid #397ec1;box-sizing:border-box;box-shadow:inset 0 0 0 1px #fff,0 0 0 1px #397ec1;background:#fff}
+.snz-label{font-size:.77rem;line-height:1.15}
+.snz-out{opacity:.7}.snz-out .snz-label{text-decoration:line-through}
+.snz-selection-note{min-height:1lh;margin:7px 0;overflow-wrap:anywhere}
+.snz-history{margin-top:12px}
+.snz-history summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.snz-history .entry{display:flex;gap:6px;flex-wrap:wrap}
+.snz-history .entry strong{white-space:normal}
+.snz-winner{display:grid;justify-items:center;gap:5px;border:2px solid #AA0B24;border-radius:14px;padding:14px;margin:12px 0;color:var(--text);background:var(--bg)}
+.snz-winner h3{color:#AA0B24}
+.snz-winner-face .avatar{width:68px;height:68px}
+.schnauz-dock-person .schnauz-life{justify-content:center;max-width:100%;margin:1px auto}
+.schnauz-dock-person.snz-out{opacity:.52}
+@media(max-width:440px){.snz-player{grid-template-columns:25px minmax(0,1fr) 12px;gap:3px 4px;min-height:66px;padding:5px}.snz-face .hh-selection-face{width:25px!important;height:25px!important}.snz-name{font-size:.78rem}.snz-label{font-size:.70rem}.snz-pick{font-size:.8rem}}
+@media(max-width:340px){.snz-players{grid-template-columns:1fr}}
+
+#hhSoloScore.schnauz-score-dock{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:4px;overflow:visible;max-width:100%;min-width:0}
+#hhSoloScore.schnauz-score-dock .hh-score-person{max-width:100%;min-width:0}
+#hhSoloScore.schnauz-score-dock .hh-score-person>span{white-space:normal;overflow-wrap:anywhere;line-height:1.13}
+#hhSoloScore.schnauz-score-dock .schnauz-life{min-height:17px}
+.snz-seat-number{display:block;color:inherit;font-weight:650;font-size:.73rem}

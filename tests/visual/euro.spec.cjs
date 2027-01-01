@@ -39,7 +39,7 @@ test('Handbuch 61, Dokumente und Rückweg',async({page,request})=>{
  for(const img of ['schafkopf-euro-52.jpg','schafkopf-euro-einstellungen-52.jpg','schafkopf-euro-ramsch-52.jpg','bierkopf-turnier-rang-v61.jpg','bierkopf-turnier-gast-v61.jpg']){const response=await request.get('/handbuch/'+img);expect(response.ok()).toBe(true)}
  await page.goto('/nutzerhandbuch.html#embedded');await expect(page.locator('header')).toBeHidden();
  for(const file of ['nutzerhandbuch.pdf','datenschutz.pdf']){const response=await request.get('/'+file);expect(response.ok()).toBe(true);expect(response.headers()['content-type']).toBe('application/pdf');expect((await response.body()).subarray(0,4).toString()).toBe('%PDF')}
- await page.goto('/datenschutz.html');await expect(page.locator('body')).toContainText('Version 61.0');expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth+2));
+ await page.goto('/datenschutz.html');await expect(page.locator('body')).toContainText('Version 62.0');expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth+2));
 });
 
 // Keep compact labels, no accidental defaults and actual SVG/embedded-image loading.

@@ -37,6 +37,11 @@ async function snapshot(name,setup,options={}){
  });
  for(const type of ['Bierkopf','Schleifer','Schniffelkopf','Klopfer','21 rückwärts','Schafkopf','Krawallo'])
   await snapshot('game-'+({'21 rückwärts':'backwards',Schafkopf:'schafkopf',Krawallo:'krawallo',Bierkopf:'bierkopf',Schleifer:'schleifer',Schniffelkopf:'schniffelkopf',Klopfer:'klopfer'})[type],async w=>{await w.document.querySelector('.hh-room-card').onclick();await tick();w.changeGameType(type)}, {longNames:type==='Krawallo'});
+ await snapshot('game-schnauz',async w=>{
+  await w.document.querySelector('.hh-room-card').onclick();await tick();w.changeGameType('Schnauz');await tick();await tick();
+  // Anonymous losses: player 1 swims, player 2 has two lives.
+  for(let i=0;i<3;i++){w.document.querySelector('.snz-player[data-player="1"]').click();if(i===0)w.document.querySelector('.snz-player[data-player="2"]').click();w.document.getElementById('hhSchnauzSave').click();await tick();await tick();}
+ });
  await snapshot('geber-bierkopf',async w=>{await w.document.querySelector('.hh-room-card').onclick();await tick();w.document.querySelector('.score-dock [data-dealer-player="1"]').click();w.document.querySelector('#hhProfileChooseDealer').click();await tick();await tick();});
  await snapshot('geber-profil',async w=>{await w.document.querySelector('.hh-room-card').onclick();await tick();w.document.querySelector('.score-dock [data-dealer-player="3"]').click();});
  // V61 uses real tournament rendering with only anonymous fixture results.
@@ -56,5 +61,5 @@ async function snapshot(name,setup,options={}){
  await snapshot('krawallo-teams',async w=>{await w.document.querySelector('.hh-room-card').onclick();await tick();w.changeGameType('Krawallo');w.tab('people')},{longNames:true});
  await snapshot('schafkopf-settings',async w=>{await w.document.querySelector('.hh-room-card').onclick();await tick();w.tab('roomsettings')});
  await snapshot('euro-frame',async w=>{await w.document.querySelector('.hh-room-card').onclick();await tick();await w.document.getElementById('hhEuroDummy').onclick()},{resetAdmin:true});
- console.log('Built 22 anonymous production-DOM fixtures without executable scripts.');
+ console.log('Built 23 anonymous production-DOM fixtures without executable scripts.');
 })().catch(e=>{console.error(e);process.exit(1)});
