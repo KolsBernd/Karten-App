@@ -1,20 +1,35 @@
 /* Shared Kartabend CI: compact manual life recording; no nested scroll areas. */
 .schnauz-panel{min-width:0}
 .schnauz-panel h3{margin:12px 0 4px}
-.snz-players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 8px}
-.snz-player{display:grid;grid-template-columns:32px minmax(0,1fr) 18px;grid-template-areas:'face name pick' 'face life pick';gap:4px 7px;align-items:center;text-align:left;min-width:0;min-height:60px;padding:8px;white-space:normal;border:2px solid var(--line);border-radius:12px;box-sizing:border-box}
-.snz-player[aria-pressed=true]{border-color:#AA0B24;background:#AA0B24;color:#fff}
+/* Variante 5: exact one row per player; compact overall score remains unchanged. */
+.snz-title-heading{display:flex;align-items:center;gap:8px;min-width:0;margin:0}
+.snz-title-logo{width:30px;height:30px;border-radius:8px;object-fit:contain;flex:none}
+.snz-players{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:8px 0}
+.schnauz-panel .snz-player{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(106px,auto) 22px;grid-template-areas:'face name life pick';gap:8px;align-items:center;text-align:left;min-width:0;min-height:64px;width:100%;margin:0;padding:9px 10px;white-space:normal;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;color:var(--text)!important;box-shadow:none!important;box-sizing:border-box;position:relative}
+.schnauz-panel .snz-player:last-child{border-bottom-color:transparent!important}
+.schnauz-panel .snz-player[aria-pressed=true]{background:#fff0f2!important;border-radius:12px!important;border-bottom-color:transparent!important;color:var(--text)!important}
+.schnauz-panel .snz-player[aria-pressed=true]::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:4px;background:#AA0B24;border-radius:3px;pointer-events:none}
+:root[data-theme=dark] .schnauz-panel .snz-player[aria-pressed=true]{background:#41242e!important}
 .snz-player[aria-pressed=true] .snz-pick{visibility:visible}
+.snz-player:focus-visible{outline:2px solid #AA0B24;outline-offset:2px}
 .snz-player:disabled{opacity:.55}
-.snz-face{grid-area:face;pointer-events:none}
-.snz-face .hh-selection-face{width:32px!important;height:32px!important;min-width:0!important;display:inline-grid!important;place-items:center;overflow:hidden}.snz-face .hh-selection-face img{width:100%;height:100%;object-fit:cover}
-.snz-name{grid-area:name;overflow-wrap:anywhere;font-weight:700;font-size:.88rem;line-height:1.15;min-width:0}
-.snz-pick{grid-area:pick;font-size:1.05rem;visibility:hidden}
+.snz-face{grid-area:face;pointer-events:none;display:flex;justify-content:center;align-items:center;min-width:0}
+.snz-face .hh-selection-face{width:40px!important;height:40px!important;min-width:0!important;display:inline-grid!important;place-items:center;overflow:hidden}.snz-face .hh-selection-face img{width:100%;height:100%;object-fit:cover}
+.snz-name{grid-area:name;overflow-wrap:anywhere;font-weight:700;font-size:1rem;line-height:1.2;min-width:0}
+.snz-pick{grid-area:pick;font-size:13px;font-weight:800;visibility:hidden;background:#AA0B24;color:#fff;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;line-height:1}
 .schnauz-life{grid-area:life;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:.72rem;line-height:1.25;min-width:0;white-space:normal}
 .snz-dots{display:inline-flex;gap:3px;white-space:nowrap;align-items:center}
 .snz-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}
 .snz-dot.filled{background:currentColor}
-.snz-buoy{display:inline-block;width:17px;height:17px;border-radius:50%;border:4px solid #397ec1;box-sizing:border-box;box-shadow:inset 0 0 0 1px #fff,0 0 0 1px #397ec1;background:#fff}
+/* Lost lives are light-gray; dark theme uses bright surviving markers for contrast. */
+.schnauz-panel .snz-player .schnauz-life{justify-content:center;flex-wrap:nowrap;min-width:106px;gap:6px}
+.schnauz-panel .snz-player .snz-dots{gap:9px}
+.schnauz-panel .snz-player .snz-dot{width:28px;height:28px;background:#e4e2e7;border:1px solid #b7b4bd;flex:none}
+.schnauz-panel .snz-player .snz-dot.filled{background:#17171a;border-color:#17171a}
+:root[data-theme=dark] .schnauz-panel .snz-player .snz-dot{background:#393943;border-color:#777681}
+:root[data-theme=dark] .schnauz-panel .snz-player .snz-dot.filled{background:#f4f4f8;border-color:#f4f4f8}
+.snz-buoy{display:inline-block;width:17px;height:17px;border-radius:50%;border:4px solid #397ec1;box-sizing:border-box;box-shadow:inset 0 0 0 1px #fff,0 0 0 1px #397ec1;background:#fff;flex:none}
+.schnauz-panel .snz-player .snz-buoy{width:22px;height:22px}
 .snz-label{font-size:.77rem;line-height:1.15}
 .snz-out{opacity:.7}.snz-out .snz-label{text-decoration:line-through}
 .snz-selection-note{min-height:1lh;margin:7px 0;overflow-wrap:anywhere}
@@ -27,9 +42,7 @@
 .snz-winner-face .avatar{width:68px;height:68px}
 .schnauz-dock-person .schnauz-life{justify-content:center;max-width:100%;margin:1px auto}
 .schnauz-dock-person.snz-out{opacity:.52}
-@media(max-width:440px){.snz-player{grid-template-columns:25px minmax(0,1fr) 12px;gap:3px 4px;min-height:66px;padding:5px}.snz-face .hh-selection-face{width:25px!important;height:25px!important}.snz-name{font-size:.78rem}.snz-label{font-size:.70rem}.snz-pick{font-size:.8rem}}
-@media(max-width:340px){.snz-players{grid-template-columns:1fr}}
-
+@media(max-width:440px){.schnauz-panel .snz-player{grid-template-columns:34px minmax(0,1fr) 91px 18px;gap:6px;padding:8px 6px;min-height:58px}.snz-face .hh-selection-face{width:34px!important;height:34px!important}.snz-name{font-size:.9rem}.snz-label{font-size:.72rem}.snz-pick{width:18px;height:18px;font-size:11px}.schnauz-panel .snz-player .schnauz-life{min-width:91px;gap:4px}.schnauz-panel .snz-player .snz-dots{gap:6px}.schnauz-panel .snz-player .snz-dot{width:25px;height:25px}.schnauz-panel .snz-player .snz-buoy{width:17px;height:17px}}
 #hhSoloScore.schnauz-score-dock{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:4px;overflow:visible;max-width:100%;min-width:0}
 #hhSoloScore.schnauz-score-dock .hh-score-person{max-width:100%;min-width:0}
 #hhSoloScore.schnauz-score-dock .hh-score-person>span{white-space:normal;overflow-wrap:anywhere;line-height:1.13}

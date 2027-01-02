@@ -26,7 +26,7 @@ async function snapshot(name,setup,options={}){
 }
 (async()=>{
  await snapshot('login',null,{logged:false});
- await snapshot('lobby');
+ await snapshot('lobby');await snapshot('lobby-owner',null,{resetAdmin:true});
  await snapshot('registration',async w=>{w.document.getElementById('hhRegisterEmail').closest('details').querySelector('summary').click()},{logged:false});
  await snapshot('settings',async w=>{w.document.getElementById('hhNavSettings').click()});
  await snapshot('profile',async w=>{w.document.getElementById('hhNavProfile').click()});
@@ -41,6 +41,7 @@ async function snapshot(name,setup,options={}){
   await w.document.querySelector('.hh-room-card').onclick();await tick();w.changeGameType('Schnauz');await tick();await tick();
   // Anonymous losses: player 1 swims, player 2 has two lives.
   for(let i=0;i<3;i++){w.document.querySelector('.snz-player[data-player="1"]').click();if(i===0)w.document.querySelector('.snz-player[data-player="2"]').click();w.document.getElementById('hhSchnauzSave').click();await tick();await tick();}
+  w.document.querySelector('.snz-player[data-player="2"]').click();await tick();
  });
  await snapshot('geber-bierkopf',async w=>{await w.document.querySelector('.hh-room-card').onclick();await tick();w.document.querySelector('.score-dock [data-dealer-player="1"]').click();w.document.querySelector('#hhProfileChooseDealer').click();await tick();await tick();});
  await snapshot('geber-profil',async w=>{await w.document.querySelector('.hh-room-card').onclick();await tick();w.document.querySelector('.score-dock [data-dealer-player="3"]').click();});

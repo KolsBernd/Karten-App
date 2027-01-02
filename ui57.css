@@ -1,8 +1,8 @@
 /* One shared navigation for room and tournament overviews. */
 #hhNavTournaments{display:none!important}
-.hh-lobby-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:6px 0 20px;border-radius:17px;background:var(--panel,#f0eff3);border:1px solid var(--line,#e6e3ea);touch-action:pan-y}
+.hh-lobby-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0;margin:6px 0 20px;border-radius:15px;background:var(--panel,#fff);border:0;touch-action:pan-y}
 .hh-lobby-modes[hidden],.hh-lobby-modes.hide{display:none!important}
-.hh-lobby-modes button{min-width:0;min-height:48px;margin:0;border:0;border-radius:13px;font:inherit;font-weight:650;background:transparent;color:inherit;white-space:nowrap}
+.hh-lobby-modes button{min-width:0;min-height:48px;margin:0;border:0!important;border-radius:13px;font:inherit;font-weight:650;background:transparent;color:inherit;white-space:nowrap}
 .hh-lobby-modes button[aria-pressed=true]{background:#aa0b24;color:#fff;box-shadow:0 2px 6px #0001}
 .hh-lobby-modes button:focus-visible{outline:3px solid #6cc496;outline-offset:2px}
 .hh-lobby-modes button[hidden]{display:none}
@@ -11,3 +11,14 @@
 
 /* Room/action buttons must not cover the revealed notification action. */
 .hh-swipe-message>.hh-message-delete{z-index:3}
+
+/* Owner-only link is shown by the existing authenticated server-owner check. */
+.hh-room-title{gap:10px;flex-wrap:wrap}.hh-room-title-actions{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+.hh-room-title-actions #hhNewRoomPlus{flex:0 0 48px}
+.hh-owner-live-mode[hidden]{display:none!important}.hh-owner-live-mode{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:7px 12px;border-radius:12px;background:#AA0B24;color:#fff!important;text-decoration:none!important;font-weight:700;font-size:.9rem;white-space:nowrap;box-sizing:border-box}.hh-owner-live-mode svg{width:20px;height:20px;flex:none}.hh-owner-live-mode:focus-visible{outline:2px solid #AA0B24;outline-offset:3px}
+@media(max-width:440px){.hh-room-title h2{font-size:24px!important}.hh-room-title-actions{gap:6px}.hh-owner-live-mode{padding:7px 9px;font-size:.82rem}}
+/* No inset gray frames in room/tournament selectors. Keep the sliding red marker. */
+#hhLobbyModes>button,#hhLobbyRooms>.hh-archive-tabs>button,#hhTournamentContent>.hh-archive-tabs>button{border:0!important;box-shadow:none!important;background:transparent!important;color:var(--text)!important}
+#hhLobbyModes>button[aria-pressed=true],#hhLobbyRooms>.hh-archive-tabs>button[aria-pressed=true],#hhTournamentContent>.hh-archive-tabs>button[aria-pressed=true]{background:#AA0B24!important;color:#fff!important}
+#hhLobbyModes[data-marker-ready=true]>button[aria-pressed=true]{background:transparent!important;color:#fff!important}
+#hhLobbyRooms>.hh-archive-tabs,#hhTournamentContent>.hh-archive-tabs{padding:0!important;gap:4px!important;border:0!important;background:transparent!important;box-shadow:none!important}

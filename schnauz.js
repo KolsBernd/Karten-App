@@ -47,8 +47,8 @@
    header(st);root.replaceChildren();
    const panel=el('div','panel schnauz-panel');panel.id='hhSchnauzPanel';
    const current=st.rounds.length+1,done=st.closed===true,players=lives(st.players,st.rounds);
-   const title=el('div','section');title.append(el('h2','',TYPE),el('span','small muted',done?'Partie beendet':'Runde '+current));
-   panel.append(title,el('p','small muted','Drei Leben je Spieler. Bei null Leben schwimmt man; beim nächsten Verlust scheidet man aus.'));
+   const title=el('div','section snz-title');const heading=el('h2','snz-title-heading');const logo=el('img','snz-title-logo');logo.src='icon-192.png';logo.alt='';heading.append(logo,el('span','',TYPE));title.append(heading,el('span','small muted',done?'Partie beendet':'Runde '+current));
+   panel.append(title);
    if(done){
     const who=winner(st),result=el('div','snz-winner');result.append(el('h3','','Gewonnen!'),el('strong','',c.name(who)));
     const face=el('div','snz-winner-face');face.innerHTML=c.avatar(who);result.prepend(face);panel.append(result);
@@ -57,13 +57,13 @@
     const signature=c.room()+':'+st.id+':'+JSON.stringify(st.rounds.at(-1)||null)+':'+st.rounds.length+':'+st.players.join(',');
     if(signature!==key){key=signature;selection=new Set()}
     const list=el('div','snz-players');list.setAttribute('role','group');list.setAttribute('aria-label','Verlierer dieser Runde markieren');
-    panel.append(el('h3','','Wer verliert ein Leben?'),el('p','small muted','Mehrere auswählen, z. B. bei Feuer. Bei Gleichstand ohne Verlust einfach weiterspielen.'));
-    for(const [i,p] of players.entries()){
+    panel.append(el('h3','','Wer verliert ein Leben?'));
+    for(const p of players){
      const b=button('',()=>{if(selection.has(p.id))selection.delete(p.id);else selection.add(p.id);refresh()},'ghost snz-player');
      b.setAttribute('aria-label',c.name(p.id)+' · '+status(p.points)+' · Leben verloren');
      b.dataset.player=String(p.id);b.disabled=p.points<0;b.setAttribute('aria-pressed',String(selection.has(p.id)));
-     const face=el('span','snz-face');const portrait=c.people().find(x=>x.id===p.id);if(portrait){face.innerHTML=c.selection(portrait);face.querySelector('.hh-selection-face')?.nextElementSibling?.remove()}const name=el('span','snz-name',String(i+1)+'. '+c.name(p.id));
-     b.append(face,name,badge(p.points),el('span','snz-pick','✓'));
+     const face=el('span','snz-face');const portrait=c.people().find(x=>x.id===p.id);if(portrait){face.innerHTML=c.selection(portrait);face.querySelector('.hh-selection-face')?.nextElementSibling?.remove()}const name=el('span','snz-name',c.name(p.id));
+     b.append(face,name,badge(p.points,true),el('span','snz-pick','✓'));
      list.append(b);
     }
     const note=el('p','small muted snz-selection-note');note.id='hhSchnauzSelectionNote';note.setAttribute('aria-live','polite');
@@ -78,13 +78,13 @@
     function refresh(){
      for(const b of list.children){const p=players.find(p=>String(p.id)===b.dataset.player);b.setAttribute('aria-pressed',String(selection.has(p.id)))}
      const allOut=players.filter(p=>p.points>=0).every(p=>p.points===0&&selection.has(p.id));
-     note.textContent=allOut?'Bei Gleichstand wird weitergespielt – kein Leben wird abgezogen.':selection.size?selection.size+' markiert · je −1 Leben':'Noch kein Spieler markiert.';
+     note.textContent=allOut?'Bei Gleichstand wird weitergespielt – kein Leben wird abgezogen.':selection.size?selection.size+' Spieler markiert':'Noch kein Spieler markiert.';
      save.disabled=busy||!selection.size||allOut;
     }
     panel.append(list,note,save);refresh();
    }else panel.append(el('p','notice','Bitte drei bis neun Spieler auswählen.'));
    const undo=button('Letzte Runde zurücknehmen',()=>c.undo(),'ghost hh-wide-button');undo.disabled=!st.rounds.length;panel.append(undo);
-   if(st.rounds.length){const history=el('details','snz-history');history.append(el('summary','','Aktuelle Runden · '+st.rounds.length));
+   if(st.rounds.length){const history=el('details','snz-history');history.open=true;history.append(el('summary','','Aktuelle Runden · '+st.rounds.length));
     for(const [i,r] of [...st.rounds.entries()].reverse()){const row=el('div','entry');row.append(el('span','',String(i+1)+'. Verlust: '+r.losers.map(c.name).join(' · ')),el('strong','',r.results.map(p=>p.points<0?'–':p.points===0?'○':p.points).join(' : ')));history.append(row)}panel.append(history)}
    if(!st.rounds.length||st.closed)panel.append(c.roster(st,true));
    root.append(panel);
