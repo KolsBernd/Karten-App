@@ -1123,6 +1123,11 @@
         visible = !!target && !!model?.active && inPlay && !c.tournament();
       host.classList.toggle("hide", !visible);
       document.body.classList.toggle("hh-euro-game", visible);
+      const picker = document.querySelector(".game-switch");
+      const locked = !!current()?.rounds.length && !current().closed;
+      // Preserve the selected Euro mode while a settlement is running.
+      // Only authorized users see its button; other modes remain locked.
+      picker?.classList.toggle("hh-euro-picker-locked", visible && locked && c.canSelect());
       if (visible) {
         c.modeButton().hidden = !c.canSelect();
         c.modeButton().disabled = !canWrite || busy;
@@ -1131,11 +1136,11 @@
         c.modeButton().setAttribute("aria-pressed", "true");
         for (const b of document.querySelectorAll(
           "#gameSegments button[data-game]:not(#hhEuroDummy)",
-        ))
+        )) {
           b.classList.remove("active");
-        const picker = document.querySelector(".game-switch");
-        if (picker)
-          picker.hidden = !!current()?.rounds.length && !current().closed;
+          b.setAttribute("aria-pressed", "false");
+        }
+        if (picker) picker.hidden = locked && !c.canSelect();
       }
     }
     function accept(response) {
@@ -1329,6 +1334,7 @@
       if (settings.open) settings.close();
       if (playerStats.open) playerStats.close();
       host.classList.add("hide");
+      document.querySelector(".game-switch")?.classList.remove("hh-euro-picker-locked");
       main.replaceChildren();
       document.body.classList.remove("hh-euro-game", "hh-euro-selected");
       for (const id of ["hhEuroRoomRanks", "hhEuroRoomHistory"])

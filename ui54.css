@@ -23,3 +23,8 @@ body.hh-euro-game .hh-dock-members{display:none!important}
 
 body.hh-euro-selected #hhTeamSetupPanel{display:none!important}
 body.hh-euro-selected #hhViewRoomQR{display:none!important}
+
+/* A running Euro series retains its selected mode, without showing switchable alternatives. */
+.game-switch.hh-euro-picker-locked #gameSegments{grid-template-columns:minmax(0,1fr)!important}
+.game-switch.hh-euro-picker-locked #gameSegments button:not(#hhEuroDummy){display:none!important}
+.game-switch.hh-euro-picker-locked #hhEuroDummy{grid-column:1/-1;width:100%;min-height:44px!important}
