@@ -48,3 +48,5 @@
 #hhSoloScore.schnauz-score-dock .hh-score-person>span{white-space:normal;overflow-wrap:anywhere;line-height:1.13}
 #hhSoloScore.schnauz-score-dock .schnauz-life{min-height:17px}
 .snz-seat-number{display:block;color:inherit;font-weight:650;font-size:.73rem}
+/* Destructive action is separated from saving/undoing and stays touch-sized. */
+#hhSchnauzAbort{display:block;width:100%;min-height:44px;margin-top:8px;white-space:normal}

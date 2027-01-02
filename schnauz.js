@@ -84,6 +84,10 @@
     panel.append(list,note,save);refresh();
    }else panel.append(el('p','notice','Bitte drei bis neun Spieler auswählen.'));
    const undo=button('Letzte Runde zurücknehmen',()=>c.undo(),'ghost hh-wide-button');undo.disabled=!st.rounds.length;panel.append(undo);
+   if(!st.closed&&st.rounds.length&&c.room()&&c.user()&&!c.isEnded?.()){
+    const abort=button('Partie abbrechen',()=>c.abort(st),'abort-btn hh-wide-button');abort.id='hhSchnauzAbort';panel.append(abort);
+   }
+
    if(st.rounds.length){const history=el('details','snz-history');history.open=true;history.append(el('summary','','Aktuelle Runden · '+st.rounds.length));
     for(const [i,r] of [...st.rounds.entries()].reverse()){const row=el('div','entry');row.append(el('span','',String(i+1)+'. Verlust: '+r.losers.map(c.name).join(' · ')),el('strong','',r.results.map(p=>p.points<0?'–':p.points===0?'○':p.points).join(' : ')));history.append(row)}panel.append(history)}
    if(!st.rounds.length||st.closed)panel.append(c.roster(st,true));

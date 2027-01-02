@@ -94,7 +94,7 @@
     let archiveRecords = [], archivePeople = [], archiveElement = null;
     let draftKey = '', suit = 'Eichel', choices = new Map(), busy = false, schafMounted = false, settingsDraft = null, settingsKey = '';
     const krawallo = window.HHKrawallo.create({...c,requireWrite,finish,newGame,undo,history});
-    const schnauz = window.HHSchnauz?.create({...c,requireWrite,finish,newGame,undo,roster});
+    const schnauz = window.HHSchnauz?.create({...c,requireWrite,finish,newGame,undo,roster,abort:abortSchnauz});
     const root = el('section', 'hide');
     root.id = 'hhExtraGame';
     document.getElementById('play').before(root);
@@ -224,6 +224,36 @@
         closed: false,
         ...(c.type()==='Schnauz'?{gameType:'Schnauz',settings:{type:'Schnauz'}}:{settings:structuredClone(c.session().schafSettings || defaultSettings())})
       };
+      c.save();
+    }
+    async function abortSchnauz(st) {
+      requireWrite();
+      const session = c.session(), room = c.room(), user = c.user().id, revision = c.revision();
+      const matches = () => c.room() === room && c.user()?.id === user &&
+        c.revision() === revision && c.type() === 'Schnauz' && c.session() === session &&
+        session.extraGames?.Schnauz === st && st.closed === false && st.rounds.length > 0;
+      if (!matches() || c.isEnded?.()) throw Error('Keine laufende Schnauz-Partie.');
+      const before = JSON.stringify(st);
+      busy = true;
+      let confirmed;
+      try {
+        confirmed = await c.confirm('Schnauz-Partie abbrechen?', 'Alle Runden dieser laufenden Partie werden verworfen. Abgeschlossene Partien und Statistiken bleiben unverändert.', 'Partie abbrechen');
+      } finally { busy = false; }
+      if (!confirmed) return;
+      requireWrite();
+      if (!matches() || c.isEnded?.() || JSON.stringify(st) !== before)
+        throw Error('Spielstand geändert. Bitte den Abbruch erneut auswählen.');
+      const next = {
+        id: Math.max(Date.now(), Math.floor(st.id) + 1),
+        players: [...st.players],
+        rounds: [],
+        closed: false,
+        gameType: 'Schnauz',
+        settings: {type:'Schnauz'}
+      };
+      window.HHDealer?.keepAfterAbort(st,next,st.players,next.players);
+      session.extraGames.Schnauz = next;
+      schnauz.clear();
       c.save();
     }
     async function undo(confirmed = false) {
@@ -542,6 +572,7 @@
         return;
       }
       document.querySelectorAll('#play > .panel').forEach(p => p.classList.add('hide'));
+      if(kind==='Schnauz')document.getElementById('abortGamePanel').classList.add('hide');
       document.getElementById('schniffel').classList.add('hide');
       document.getElementById('klopfer').classList.add('hide');
       const st = sheet();

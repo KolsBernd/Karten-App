@@ -17,7 +17,12 @@ for(const name of ['login','registration','lobby','settings','profile','request-
  });
  await info.attach('geometry',{body:JSON.stringify(metrics,null,2),contentType:'application/json'});
  if(name==='krawallo-teams')expect(await page.locator('.kw-roster .extra-player-choice').evaluateAll(buttons=>buttons.every(b=>{const r=b.getBoundingClientRect(),f=b.querySelector('.hh-selection-face').getBoundingClientRect();return f.left>=r.left-1&&f.right<=r.right+1&&f.width>=55&&f.height>=55}))).toBe(true);
- if(name==='game-schnauz'){await expect(page.locator('.snz-player')).toHaveCount(6);await expect(page.locator('.snz-swimmer')).not.toHaveCount(0);expect(await page.locator('.snz-player').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44))).toBe(true)}
+ if(name==='game-schnauz'){
+  await expect(page.locator('.snz-player')).toHaveCount(6);await expect(page.locator('.snz-swimmer')).not.toHaveCount(0);
+  expect(await page.locator('.snz-player').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44))).toBe(true);
+  const abort=page.locator('#hhSchnauzAbort');await expect(abort).toBeVisible();await expect(abort).toHaveText('Partie abbrechen');
+  expect(await abort.evaluate(n=>{const r=n.getBoundingClientRect(),p=n.parentElement.getBoundingClientRect(),undo=n.previousElementSibling.getBoundingClientRect(),history=n.nextElementSibling.getBoundingClientRect();return r.height>=44&&r.left>=p.left&&r.right<=p.right&&r.top>=undo.bottom-1&&history.top>=r.bottom-1})).toBe(true);
+ }
  if(name==='game-krawallo')expect(await page.locator('.kw-person').evaluateAll(people=>people.every(p=>{const r=p.getBoundingClientRect(),a=p.querySelector('.avatar-action').getBoundingClientRect();return a.left>=r.left-1&&a.right<=r.right+1&&a.width>=35&&a.height>=35}))).toBe(true);
  expect(errors).toEqual([]);expect(metrics.docWidth).toBeLessThanOrEqual(metrics.width+2);expect(metrics.controls).toEqual([]);
  if(['game-bierkopf','game-schleifer'].includes(name))for(let i=1;i<metrics.stack.length;i++)expect(metrics.stack[i].top).toBeGreaterThanOrEqual(metrics.stack[i-1].bottom-1);
