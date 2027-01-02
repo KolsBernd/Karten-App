@@ -1,0 +1,3 @@
+# Version 62.3 · private Live-Anmeldung
+
+Der bestehende Livemodus-Button bleibt auf das serverseitig bestätigte Betreiberkonto beschränkt. Der Wechsel übergibt die bereits bestehende Anmeldung nur an die exakte private Live-Site; der serverseitige Teilnehmer- und Zugriffscheck bleibt bestehen. Passwort und Refresh-Token werden nicht übergeben. Die Anmeldung bleibt bei abgelaufener Sitzung oder Browserbeschränkung als Fallback erhalten. Keine Freigabe weiterer Teilnehmer, keine Änderung an Spielregeln, Privatsphäre, Raumdaten oder Statistiken. Echte Geräteprüfung noch offen. Nutzerhandbuch und Offline-Cache angepasst.
